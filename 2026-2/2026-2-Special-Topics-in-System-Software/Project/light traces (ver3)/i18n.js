@@ -1,27 +1,27 @@
 const LightText = {
   "eyebrow": {
-    "en": "PATHS · VELOCITIES · DISTRIBUTIONS",
-    "ko": "경로 · 속도 · 분포"
+    "en": "DISTRIBUTIONS · FIELDS · COMPUTATION",
+    "ko": "분포 · 속도장 · 계산"
   },
   "title": {
     "en": "One distribution. Different paths.",
     "ko": "같은 분포, 서로 다른 경로."
   },
   "intro": {
-    "en": "Reverse SDE and probability flow ODE relate stochastic paths to deterministic transport. This experiment compares their time marginals, constructs the Gaussian Flow Matching velocity by conditional averaging, and measures the effects of score and integration errors.",
-    "ko": "역방향 SDE와 Probability Flow ODE는 확률적 경로와 결정적 수송을 연결합니다. 이 실험은 두 과정의 시점별 주변분포를 비교하고, 조건부 평균으로 Gaussian Flow Matching 속도를 구성하며, score 근사와 수치 적분 오차의 영향을 분석합니다."
+    "en": "A distribution, a velocity field and a point-to-point map describe different levels of a generator. This analytic experiment connects diffusion and Flow Matching, then separates numerical sampling cost from the stronger requirement of preserving a flow map.",
+    "ko": "분포·속도장·점 사이의 대응은 생성 모형을 서로 다른 수준에서 설명합니다. 이 해석적 실험은 확산과 Flow Matching을 연결한 뒤, 수치 샘플링의 계산 비용과 흐름 사상의 보존이라는 더 강한 조건을 구분합니다."
   },
   "r1": {
-    "en": "Compare paths and density",
-    "ko": "경로와 밀도 비교"
+    "en": "Marginals and trajectories",
+    "ko": "주변분포와 경로"
   },
   "r2": {
-    "en": "Recover the mean direction",
-    "ko": "평균 이동 방향 확인"
+    "en": "Conditional means and fields",
+    "ko": "조건부 평균과 속도장"
   },
   "r3": {
-    "en": "Introduce a score error",
-    "ko": "Score 오차의 영향"
+    "en": "Approximation and computation",
+    "ko": "근사와 계산"
   },
   "modelnote": {
     "en": "One analytic model throughout : a Gaussian source and a smooth three-cluster target. Light points represent samples, not physical photons. No neural network is trained.",
@@ -204,8 +204,8 @@ const LightText = {
     "ko": "세 실험의 관계"
   },
   "summary": {
-    "en": "SDE ↔ ODE : the same marginals, different paths. Gaussian FM ↔ the matching probability flow ODE : the same exact velocity. Approximate scores : neither equality is automatic.",
-    "ko": "SDE ↔ ODE : 분포는 같고 경로는 다릅니다. Gaussian FM ↔ 대응 Probability Flow ODE : 정확한 속도가 같습니다. Score를 근사하면 이러한 관계는 자동으로 보장되지 않습니다."
+    "en": "Marginal alignment leaves individual paths unconstrained. Conditional averaging identifies the exact marginal field. A numerical solver approximates its flow under an evaluation budget. Matching a teacher’s input–output map is stronger than matching its output distribution.",
+    "ko": "주변분포 일치는 개별 경로를 정하지 않습니다. 조건부 평균은 정확한 주변 속도장을 구성합니다. 수치 솔버는 함수 평가 예산 아래 그 흐름을 근사합니다. 입력별 teacher 사상을 맞추는 조건은 출력 분포만 맞추는 조건보다 강합니다."
   },
   "footer": {
     "en": "Analytic teaching experiment · Euler–Maruyama for SDE · Heun for ODE. The light-trace analogy records sample paths, not an optical simulation.",
@@ -354,6 +354,62 @@ const LightText = {
   "spaceLimit": {
     "en": "The two views separate trajectory geometry from density geometry. Marginal alignment is an exact continuous-time statement; these numerical paths retain discretization and sampling error. The perturbations in section 3 do not affect this exact-score reference view.",
     "ko": "두 표현은 경로의 기하와 밀도의 기하를 구분합니다. 주변분포 일치는 정확한 연속 시간 과정의 성질이며, 여기에 표시된 수치 경로에는 이산화·표본 오차가 남습니다. 3절의 편향 설정은 이 정확한 score 기준 장면에 적용되지 않습니다."
+  },
+  "conditioningLink": {
+    "en": "The conditioning principle unifies this construction with denoising score prediction : a tractable target may depend on clean endpoints, but a predictor given only the current state and time regresses to its posterior mean. Exact clean, noise, score and velocity oracles can be converted under the affine Gaussian assumptions. This equivalence does not make independently trained predictors equally accurate.",
+    "ko": "조건화 원리는 이 구성을 denoising score 예측과 연결합니다. 계산 가능한 목표는 깨끗한 끝점에 의존해도, 현재 상태와 시간만 입력받는 예측기의 회귀 목표는 그 사후 평균입니다. 아핀 가우시안 가정 아래 정확한 clean·noise·score·velocity는 서로 변환할 수 있지만, 독립적으로 학습한 예측기의 정확도까지 같아지는 것은 아닙니다."
+  },
+  "costTitle": {
+    "en": "Sampling at a fixed evaluation budget",
+    "ko": "같은 함수 평가 예산에서의 샘플링"
+  },
+  "costBody": {
+    "en": "Euler uses one field evaluation per step; Heun uses two. Both below integrate the same exact ODE from identical initial samples. The NFE budget is shared, so Heun takes half as many steps. This isolates numerical approximation from score error and model training.",
+    "ko": "Euler는 스텝당 장을 한 번, Heun은 두 번 평가합니다. 아래 두 방법은 같은 초기 표본에서 같은 정확한 ODE를 적분합니다. NFE 예산을 맞추므로 Heun의 스텝 수는 절반입니다. 이 비교는 score 오차와 모형 학습을 제외한 수치 근사의 차이를 다룹니다."
+  },
+  "nfe": {
+    "en": "Field evaluations · NFE",
+    "ko": "장 평가 횟수 · NFE"
+  },
+  "solverTime": {
+    "en": "Displayed time",
+    "ko": "표시 시각"
+  },
+  "costCaption": {
+    "en": "Thin links connect each displayed numerical position to the refined reference from the same initial point. The reference uses Heun with 2,048 steps; 1,024 versus 2,048 steps measures reference sensitivity, not a certified bound. Each solver is shown at its own nearest grid time, which is printed explicitly. Terminal RMSE uses paired endpoints at the common final time. NFE counts analytic field calls, not measured neural-network latency.",
+    "ko": "가는 선은 수치 위치와 같은 초기점에서 계산한 정밀 기준 위치를 연결합니다. 기준은 Heun 2,048스텝이며, 1,024 대 2,048스텝 차이는 기준의 민감도이지 보증된 오차 상한은 아닙니다. 각 솔버는 자체 최근접 격자 시각에 표시되고 실제 시각을 명시합니다. 종점 RMSE는 공통 최종 시각에서 대응된 끝점을 비교합니다. NFE는 해석적 장 호출 횟수이며 신경망 실행시간 측정값은 아닙니다."
+  },
+  "mapTitle": {
+    "en": "Matching a distribution versus matching a map",
+    "ko": "분포 일치와 사상 일치"
+  },
+  "mapBody": {
+    "en": "Distillation can constrain only the generated distribution or preserve the teacher’s endpoint for each input. The following counterexample reassigns the same numerical teacher endpoints among the same initial samples. The output point set stays exactly unchanged, while the input–output pairing changes.",
+    "ko": "증류는 생성 분포만 맞추거나, 입력별 teacher의 도착점까지 보존하도록 설계할 수 있습니다. 아래 반례는 같은 초기 표본 사이에서 수치 teacher의 끝점을 재배정합니다. 출력 점 집합은 정확히 유지되지만 입력과 출력의 대응은 달라집니다."
+  },
+  "mapShift": {
+    "en": "Endpoint-label shift",
+    "ko": "끝점 번호 이동"
+  },
+  "mapTeacher": {
+    "en": "Teacher endpoints",
+    "ko": "Teacher 끝점"
+  },
+  "mapReassigned": {
+    "en": "Same endpoints, reassigned inputs",
+    "ko": "같은 끝점, 다른 입력 배정"
+  },
+  "mapCaption": {
+    "en": "Lines show input–endpoint assignments, not trajectories of the ODE. The readout separates an unchanged empirical output measure from paired endpoint error. This finite witness illustrates the hierarchy of distillation objectives; it is not a learned student, a permutation of intermediate marginals, or a guarantee of exact target sampling.",
+    "ko": "선은 입력과 끝점의 대응이며 ODE 경로가 아닙니다. 수치는 유지된 경험적 출력 측도와 입력별 끝점 오차를 구분합니다. 이 유한 반례는 증류 목적의 강도 차이를 보여주며, 학습된 student나 중간 시각 분포의 순열, 정확한 목표 분포 샘플링의 보장은 아닙니다."
+  },
+  "referencesTitle": {
+    "en": "Course connections and scope",
+    "ko": "강의 내용과 구현 범위"
+  },
+  "referencesBody": {
+    "en": "Conditional averaging and oracle equivalence : unified notes, PDF pp. 5–6 and 16. Evaluation budgets : fast-sampling notes, PDF p. 13. Distribution versus flow-map objectives : distillation notes, PDF p. 12. Guidance changes the sampling field and is a separate controlled-generation question; no guidance or student training is implemented here. Full model details, references and limitations are in the documentation.",
+    "ko": "조건부 평균과 oracle 대응 : 통합 관점 자료 PDF 5–6, 16쪽. 함수 평가 예산 : 고속 샘플링 자료 PDF 13쪽. 분포와 흐름 사상 목표 : 증류 자료 PDF 12쪽. Guidance는 샘플링 장을 바꾸는 별도의 조건부 생성 문제이며, 여기서는 guidance나 student 학습을 구현하지 않습니다. 모형·참고자료·한계는 구현 문서에 정리했습니다."
   }
 } ;
 const lang=document.documentElement.lang==='ko'?'ko':'en';

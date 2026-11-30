@@ -50,3 +50,7 @@ Section 4 uses the original exact-score, 1,024-step SDE/ODE paths. Orthographic 
 A separate surface represents analytic density as height, on a fixed 0–2 vertical scale and spatial domain [-2.2,2.2] squared. Its height is not time. The projected CDF comparisons use the full clouds at the exact selected solver grid time and do not establish full 2D agreement. These are numerical reference experiments, not a proof of continuous-time marginal alignment. Score bias in section 3 does not affect them.
 
 `geometry3d.js` provides dependency-free orthographic projection and SVG rendering. Section rendering is deferred while outside the viewport. Time, selected path and camera controls persist across languages.
+
+## Final presentation scope
+
+Unified conditioning is linked to the existing posterior-mean geometry. The added numerical scene counts actual analytic field evaluations at a fixed budget for Euler and Heun. A separate finite endpoint permutation preserves the empirical output measure exactly while changing paired endpoint RMSE; this is a counterexample illustrating distillation objectives, not student training. Guidance is discussed only as excluded scope. Read README.md and README.ko.md for final-submission documentation.
