@@ -1,4 +1,4 @@
-# [26-2] 시스템소프트웨어특강 기말 프로젝트
+# [26-2] Special Topics in System Software Final Project
 
 ## Different Particle Paths for the Same Distribution in Diffusion Models
 
@@ -6,7 +6,7 @@
 
 Information System Laboratory, Seoul National University
 
-[Interactive project on GitHub Pages](https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/dye%20and%20flow%20%28ver4%29/English%20ver/) · [Korean review version](https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/dye%20and%20flow%20%28ver4%29/Korean%20ver/)
+🔗 **[Interactive project on GitHub Pages](https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/diffusion-particle-paths/English%20ver/)**
 
 ### 0. Abstract
 
@@ -23,7 +23,7 @@ Information System Laboratory, Seoul National University
    - Reverse SDE and probability flow ODE driven by the same analytic score. In the space–time plots, a horizontal slice fixes the comparison time.
    - **Lead-in to 2** — Construction of the deterministic velocity field that gives these marginals.
 
-   ![Space–time paths for the reverse SDE and probability flow ODE at the same time slice](dye%20and%20flow%20%28ver4%29/figures/01-spacetime-paths.png)
+   ![Space–time paths for the reverse SDE and probability flow ODE at the same time slice](diffusion-particle-paths/figures/01-spacetime-paths.png)
 
 2. **Conditional velocities and their average**
    - Candidate velocities for a probe position and time, weighted by the conditional probabilities of the three destination clusters.
@@ -45,7 +45,7 @@ Information System Laboratory, Seoul National University
    - A movable split time in a space–time view. Separate measurements for the gap between the predictions and each prediction’s error relative to the Heun reference.
    - **Lead-in to the extension** — An analytic map with exact composition, alongside a directly observable density and individually tracked particles.
 
-   ![Space–time comparison of one learned prediction, two composed predictions, and the Heun reference](dye%20and%20flow%20%28ver4%29/figures/06-learned-composition.png)
+   ![Space–time comparison of one learned prediction, two composed predictions, and the Heun reference](diffusion-particle-paths/figures/06-learned-composition.png)
 
    *Purple · one call. Dashed gray · two calls with a handoff at the gold plane. Blue · Heun reference.*
 
@@ -56,7 +56,7 @@ Information System Laboratory, Seoul National University
   - **Concentration and velocity** — Equal concentration at every time. The extra velocity is tangent to equal-concentration curves, and the tangential components cancel when averaging equal and opposite rotations.
   - **Trajectories and composition** — Corresponding tracers reach different endpoints with and without rotation. Within the rotating field, applying its exact flow map in one interval or in two composed intervals gives the same endpoint.
 
-![Two plumes with equal concentration and different tracer paths in the radial dye experiment](dye%20and%20flow%20%28ver4%29/figures/extension-dye-tracers.png)
+![Two plumes with equal concentration and different tracer paths in the radial dye experiment](diffusion-particle-paths/figures/extension-dye-tracers.png)
 
 ### 3. Implementation
 
@@ -68,7 +68,7 @@ Information System Laboratory, Seoul National University
 - **Web implementation** — Shared numerical and visualization code across the English and Korean demos. SVG for the interactive plots, Canvas for the tank, and MathML for the equations.
 - **Codex** — AI assistance for implementing the interactive figures, organizing the code, and checking demo behavior.
 
-From the [final demo folder](dye%20and%20flow%20%28ver4%29), run `node train-mean-flow.cjs` to regenerate the model weights and `node --test *.test.cjs` to verify the numerical experiments.
+From the [final demo folder](diffusion-particle-paths), run `node train-mean-flow.cjs` to regenerate the model weights and `node --test *.test.cjs` to verify the numerical experiments.
 
 ### 4. References
 
@@ -90,11 +90,11 @@ From the [final demo folder](dye%20and%20flow%20%28ver4%29), run `node train-mea
 | Sampling Errors (ver2) | [English demo][v2-en] | [Korean demo][v2-ko] |
 | Light Traces (ver3) | [English demo][v3-en] | [Korean demo][v3-ko] |
 
-[v1-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/diffusion%20flow%20%28ver1%29/English%20ver/
-[v1-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/diffusion%20flow%20%28ver1%29/Korean%20ver/
-[v2-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/sampling%20errors%20%28ver2%29/English%20ver/
-[v2-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/sampling%20errors%20%28ver2%29/Korean%20ver/
-[v3-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/light%20traces%20%28ver3%29/English%20ver/
-[v3-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/light%20traces%20%28ver3%29/Korean%20ver/
+[v1-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/old/diffusion%20flow%20%28ver1%29/English%20ver/
+[v1-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/old/diffusion%20flow%20%28ver1%29/Korean%20ver/
+[v2-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/old/sampling%20errors%20%28ver2%29/English%20ver/
+[v2-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/old/sampling%20errors%20%28ver2%29/Korean%20ver/
+[v3-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/old/light%20traces%20%28ver3%29/English%20ver/
+[v3-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/old/light%20traces%20%28ver3%29/Korean%20ver/
 
 </details>

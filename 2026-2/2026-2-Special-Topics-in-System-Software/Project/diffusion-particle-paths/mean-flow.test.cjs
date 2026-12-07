@@ -2,8 +2,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../light traces (ver3)/model');
-const { integrate } = require('../light traces (ver3)/advanced');
+const M = require('../old/light traces (ver3)/model');
+const { integrate } = require('../old/light traces (ver3)/advanced');
 const model = require('./mean-flow-weights');
 const { predict } = require('./mean-flow');
 

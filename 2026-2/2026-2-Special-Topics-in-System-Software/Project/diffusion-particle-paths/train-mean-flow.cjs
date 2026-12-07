@@ -3,8 +3,8 @@
 // Reproduce the static browser model with Node, without package dependencies.
 const fs = require('node:fs');
 const path = require('node:path');
-const M = require('../light traces (ver3)/model');
-const { integrate } = require('../light traces (ver3)/advanced');
+const M = require('../old/light traces (ver3)/model');
+const { integrate } = require('../old/light traces (ver3)/advanced');
 const { coordinates, features, predict } = require('./mean-flow');
 
 const startTimes = [.05, .17, .33, .49, .65];
