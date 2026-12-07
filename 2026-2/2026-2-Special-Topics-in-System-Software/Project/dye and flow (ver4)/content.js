@@ -443,10 +443,12 @@
   const footer = document.createElement('section');
   footer.id = 'course-references';
   footer.className = 'course-references';
-  footer.innerHTML = `<h2>${say('References', '출처')}</h2><ul>${references.map(([title, en, kr]) =>
+  footer.innerHTML = `<details class="reference-list">
+    <summary>${say('References', '출처')}</summary><ul>${references.map(([title, en, kr]) =>
     `<li><strong>${title}</strong><span>${say(en, kr)}</span></li>`).join('')}</ul>
     <p>${say('Presentation reference: equations, an interactive panel, and a short interpretation read together.', '구성 참고: 수식, 조작형 그림, 결과 해석을 한 흐름에서 읽도록 배치.')}</p>
-    <a href="https://the-principles-of-diffusion-models.github.io/#/blog">Tracing the Principles Behind Modern Diffusion Models</a>`;
+    <a href="https://the-principles-of-diffusion-models.github.io/#/blog">Tracing the Principles Behind Modern Diffusion Models</a>
+    </details>`;
   byId('dye').after(footer);
   footer.insertAdjacentHTML('beforeend', `<details class="extra submission-notes">
     <summary>${say('Model, numerical methods, and source code', '실험 모형·수치 방법·소스 코드')}</summary>
