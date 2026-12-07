@@ -6,28 +6,28 @@
   const byId = id => document.getElementById(id);
   const sections = [
     ['exposure', 'Particle clouds and individual paths in the SDE and ODE', 'SDE와 ODE의 입자 분포와 개별 궤적'],
-    ['space-section', 'SDE and ODE paths on a 3D time axis', '3D 시간축에서 보는 SDE·ODE 입자 경로'],
+    ['space-section', 'Same time marginals, different particle paths', '같은 시각별 분포와 서로 다른 입자 경로'],
     ['geometry-section', 'Weighted average of velocities at one point', '한 위치를 지나는 입자들의 속도 가중 평균'],
     ['approximation', 'Effects of score bias and step size', 'score 편향과 적분 스텝 크기의 영향'],
     ['cost-section', 'Euler and Heun at equal evaluation counts', '같은 평가 횟수에서의 Euler·Heun 비교'],
     ['map-section', 'Reassigning the same endpoints to different inputs', '같은 도착점을 서로 다른 출발점에 배정'],
-    ['flow-map', 'Flow map consistency across time intervals', '흐름 사상의 구간 합성과 수치 오차'],
+    ['flow-map', 'One-step endpoint prediction with a mean velocity', '구간 평균 속도로 한 번에 도착점 예측'],
     ['dye', 'Concentration and tracer paths of a rotating dye drop', '회전하는 물감의 농도와 추적 입자 경로']
   ];
   const link = ([id, en, kr]) => `<a href="#${id}">${say(en, kr)}</a>`;
   byId('contents').setAttribute('aria-label', say('Contents', '목차'));
-  const mainSections = [0, 1, 2, 5, 6, 7];
+  const mainSections = [1, 2, 5, 6, 7];
   const extension = say('Extension', '확장');
-  const sectionLabel = i => i === 5 ? extension : `${i + 1}.`;
+  const sectionLabel = i => i === mainSections.length - 1 ? extension : `${i + 1}.`;
   byId('contents').innerHTML = mainSections.map((index, i) => {
     const [id, en, kr] = sections[index];
     return `<a href="#${id}"><span class="index-number">${sectionLabel(i)}</span><span>${say(en, kr)}</span></a>`;
   }).join('');
   const overview = [
-    [0, 'Add Gaussian noise, then compare stochastic and deterministic paths with the same time marginals.', '가우시안 잡음으로 데이터 구조를 흐린 뒤, 같은 시각별 분포를 따르는 두 경로를 비교한다.'],
+    [1, 'Compare the two point clouds on a time slice, then follow one particle.', '같은 시간 단면의 점구름을 비교한 뒤 한 입자의 궤적을 따라간다.'],
     [2, 'Average possible velocities at each location.', '같은 위치를 지나는 속도를 평균한다.'],
     [5, 'Track which endpoint belongs to each input.', '출발점마다 어느 끝점에 닿는지 따로 본다.'],
-    [6, 'Check whether a finite-time map agrees with the composition of two shorter maps.', '한 구간의 흐름 사상과 두 구간의 합성이 같은 도착점을 주는지 확인한다.'],
+    [6, 'Predict where a new input arrives without integrating through each intermediate point.', '적분으로 중간 위치를 매번 계산하지 않고 새 입력의 도착점을 예측한다.'],
     [7, 'Compare dye concentration and tracer endpoints with and without rotation.', '회전을 더했을 때 물감 농도와 추적점의 도착 위치를 비교한다.']
   ];
   document.querySelector('.roadmap').innerHTML = overview
@@ -40,8 +40,8 @@
 
   copy('title', 'Different Particle Paths for the Same Distribution in Diffusion Models', '확산 모델에서 같은 분포를 만드는 서로 다른 입자 경로');
   copy('intro',
-    'Gaussian noise obscures the target clusters. To go back toward the data, a time-dependent score determines the reverse SDE and probability flow ODE. Their shared marginals motivate the next question: how much of the individual motion does a density determine?',
-    '가우시안 잡음이 커지면 데이터의 군집 구조가 흐려진다. 잡음에서 데이터로 돌아갈 때는 각 시각의 score로 역시간 SDE와 확률 흐름 ODE를 정한다. 두 과정이 같은 주변분포를 따른다면, 그 분포로 개별 입자의 이동을 어디까지 알 수 있을까?');
+    'The reverse SDE and its probability flow ODE share a distribution at each time under the exact score. Follow a particle to see what the distribution leaves undetermined, then compare ways to predict its endpoint.',
+    '정확한 score를 쓰면 역시간 SDE와 이에 대응하는 확률 흐름 ODE는 매 시각 같은 분포를 따른다. 입자 하나를 따라가며 분포만으로는 무엇을 알 수 없는지 확인하고, 나중에는 그 입자의 도착점을 예측하는 방법을 비교한다.');
   for (const [id, en, kr] of sections.slice(0, 6)) {
     byId(id).querySelector('h2').textContent = say(en, kr);
   }
@@ -72,27 +72,35 @@
   byId('extensions').innerHTML = `
   <section id="flow-map">
     ${heading(6, say(
-      'The ODE defines a map over every time interval. Composing two adjacent maps must recover the map over the full interval. We test how the numerical approximation departs from this identity.',
-      'ODE는 각 시간 구간의 흐름 사상을 정한다. 인접한 두 구간의 사상을 합성하면 전체 구간의 사상과 같아야 한다. 수치 적분에서는 이 등식이 얼마나 어긋나는지 확인한다.'))}
+      'Use a small supervised model to predict an unseen particle’s finite-time endpoint, and compare it with one Euler step and a fine Heun rollout.',
+      '학습에 사용하지 않은 입자의 도착점을 작은 지도학습 모델로 예측한다. Euler 한 스텝과 촘촘한 Heun 적분을 같은 출발점과 시간 구간에서 비교한다.'))}
     <div class="equations">
       ${equation('integral','<msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>x</mi><mo>+</mo><msubsup><mo>∫</mo><mi>s</mi><mi>t</mi></msubsup><msub><mi>v</mi><mi>r</mi></msub><mo>(</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>r</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>𝑑</mo><mi>r</mi>')}
       ${equation('join','<msub><mi>Φ</mi><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>=</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo>')}
     </div>
     <div class="mean-flow-comparison">
-      <h3>${say('A local tangent and a finite-time displacement', '순간 속도로 한 스텝 이동한 점과 정밀 적분의 도착점')}</h3>
-      <p class="graph-note">${say('Extend the initial tangent over the whole interval, then compare it with the chord to the reference endpoint.', '출발점의 접선을 구간 전체로 연장한 끝점과 정밀 적분으로 얻은 도착점을 비교한다.')}</p>
-      <div class="mean-flow-controls">${range('mean-end',say('End time t','도착 시각 t'),.1,.95,.01,.95)}
-       <button type="button" id="mean-curved-sample">${say('Select a curved path', '굽은 경로 예시')}</button></div>
-      <svg id="mean-flow-curve" viewBox="0 0 700 300" role="img" aria-label="${say('Reference trajectory, initial tangent, and average-velocity chord','기준 궤적, 출발점의 접선, 평균 속도의 현')}"></svg>
-      <p class="caption mean-flow-legend"><span class="blue">${say('Fine Heun trajectory', '촘촘한 Heun 기준 경로')}</span>
-      <span class="residual">${say('Initial velocity × duration', '출발 속도 × 구간 길이')}</span>
-      <span class="red">${say('Mean velocity × duration', '평균 속도 × 구간 길이')}</span></p>
+      <h3>${say('One Euler step, one model prediction, and a fine reference path', 'Euler 한 스텝·모델 한 번의 예측·정밀 적분 비교')}</h3>
+      <p class="graph-note">${say('Replay longer intervals from the same start. Gold extends the initial velocity; purple uses the learned interval average.', '재생하면 같은 출발점에서 도착 시각이 점차 멀어진다. 황토색은 출발 속도를 연장한 결과이고, 보라색은 학습된 구간 평균 속도를 쓴 결과다.')}</p>
+      <div class="mean-flow-controls">
+        <label for="mean-case">${say('Held-out particle', '학습에 쓰지 않은 입자')}
+          <select id="mean-case">${MeanFlowWeights.cases.map(({s}, i) => `<option value="${i}">#${i + 1} · s = ${s}</option>`).join('')}</select></label>
+        <label for="mean-end">${say('Held-out end time t', '학습에 쓰지 않은 도착 시각 t')}<select id="mean-end"></select></label>
+      </div>
+      <svg id="mean-flow-curve" viewBox="0 0 700 300" role="img" aria-label="${say('Heun reference path and two predicted endpoints','Heun 기준 경로와 두 방법의 예측 끝점')}"></svg>
+      <p class="caption mean-flow-legend"><span class="blue">${say('Fine Heun reference', '정밀 Heun 기준')}</span>
+      <span class="residual">${say('Euler · 1 field evaluation', 'Euler · 속도장 1회 평가')}</span>
+      <span class="learned">${say('Learned mean · 1 model evaluation', '학습된 평균 속도 · 모델 1회 평가')}</span></p>
       <p id="mean-flow-result" class="readout"></p>
+      <p class="caption">${say('The frozen model uses 2,800 training examples and 280 radial basis functions. Endpoint RMSE is aggregated over 48 intervals from 12 held-out starts.', '고정된 모델은 학습 예제 2,800개와 방사 기저 함수 280개를 사용한다. 끝점 RMSE는 별도 시작점 12개에서 고른 검증 구간 48개를 합산해 계산한다.')}</p>
+      <table class="endpoint-summary"><caption>${say('Endpoint RMSE across the held-out cases', '검증 사례 전체의 끝점 RMSE')} · n = ${MeanFlowWeights.metrics.count}</caption>
+        <thead><tr><th scope="col">${say('Euler, one step','Euler 한 스텝')}</th><th scope="col">${say('Learned mean','학습된 평균 속도')}</th></tr></thead>
+        <tbody><tr><td>${MeanFlowWeights.metrics.euler.toFixed(3)}</td><td>${MeanFlowWeights.metrics.learned.toFixed(3)}</td></tr></tbody></table>
     </div>
     <div class="equation mean-flow-equation"><math display="block"><mrow data-term="mean-flow">
-      <mover><mi>v</mi><mo>¯</mo></mover><mo>=</mo><mfrac><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>−</mo><msub><mi>x</mi><mi>s</mi></msub></mrow><mrow><mi>t</mi><mo>−</mo><mi>s</mi></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><mi>t</mi><mo>−</mo><mi>s</mi></mrow></mfrac><msubsup><mo>∫</mo><mi>s</mi><mi>t</mi></msubsup><msub><mi>v</mi><mi>r</mi></msub><mo>(</mo><msub><mi>x</mi><mi>r</mi></msub><mo>)</mo><mo>𝑑</mo><mi>r</mi>
+      <msub><mover><mi>x</mi><mo>^</mo></mover><mi>t</mi></msub><mo>=</mo><msub><mi>x</mi><mi>s</mi></msub><mo>+</mo><mo>(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo>)</mo><msub><mi>h</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mi>s</mi></msub><mo>,</mo><mi>s</mi><mo>,</mo><mi>t</mi><mo>)</mo>
     </mrow></math></div>
-    <p class="map-purpose mean-flow-purpose">${say('The red chord is computed from the reference endpoint. Mean Flow instead learns to predict this average velocity from the starting state and the two times. In the limit t → s, the average tends to the instantaneous field used in Flow Matching.', '빨간 현은 기준 도착점에서 계산했다. Mean Flow는 시작 상태와 두 시각을 입력으로 이 구간 평균 속도를 직접 예측하도록 학습한다. t가 s로 가까워지면 평균 속도는 Flow Matching의 순간 속도장에 수렴한다.')}</p>
+    <p class="map-purpose mean-flow-purpose">${say('We fit a small radial-basis regression model to average velocities (xₜ − xₛ)/(t − s) obtained from Heun rollouts. The demo uses the Mean Flow parameterization with supervised endpoint targets. The lecture derives a different training target from its consistency equation.', 'Heun으로 적분한 궤적에서 구한 구간 평균 속도 (xₜ − xₛ)/(t − s)를 작은 방사 기저 회귀 모델로 학습한다. 이 실험은 Mean Flow의 표현식에 도착점 지도학습을 적용한다. 강의의 Mean Flow는 일관성 조건에서 다른 학습 목표를 유도한다.')}</p>
+    <p class="map-purpose mean-flow-purpose">${say('As t approaches s, the exact interval average tends to the instantaneous field used in Flow Matching. For longer intervals, the average accounts for changes along the whole path.', 't가 s에 가까워지면 정확한 구간 평균은 Flow Matching의 순간 속도장에 수렴한다. 긴 구간에서는 경로를 따라 달라지는 속도가 평균에 반영된다.')}</p>
     <h3 class="map-composition-title">${say('Composition check for the same velocity field', '같은 속도장에서의 구간 합성 검증')}</h3>
     <div class="controls">${range('split',say('Intermediate time u','중간 시각 u'),.08,.92,.01,.46)}
       <label for="budget">${say('Heun steps (field evaluations)','Heun 스텝 수 (평가 횟수)')}
@@ -241,8 +249,8 @@
       'A permutation preserves the output point set. The highlighted arrow tracks the endpoint assigned to one input.',
       '순열은 출력 점 집합을 보존한다. 강조된 화살표는 선택한 입력에 배정된 끝점을 가리킨다.'],
     ['flow-map',
-      'First compare a one-step tangent with the displacement along the ODE. Then keep the endpoint time fixed and compare integrating directly or through an intermediate time.',
-      '먼저 출발점의 속도로 한 번 이동한 결과와 ODE를 따라 이동한 결과를 비교한다. 이어 도착 시각을 고정한 채 구간을 한 번에 적분하거나 중간 시각에서 나눠 적분한다.']
+      'A model trained on interval-average velocities predicts an endpoint from the start and two times. Compare its prediction on held-out cases with one Euler step.',
+      '구간 평균 속도를 학습한 모델이 시작점과 두 시각만으로 도착점을 예측한다. 학습에 쓰지 않은 사례에서 이 예측을 Euler 한 스텝과 비교한다.']
   ];
 
   function details(label, nodes) {
@@ -317,6 +325,9 @@
     if (id === 'space-section') {
       side.insertAdjacentHTML('beforeend', equation('slice-law',
         '<mi>Law</mi><mo>(</mo><msubsup><mi>X</mi><mi>t</mi><mi>SDE</mi></msubsup><mo>)</mo><mo>=</mo><mi>Law</mi><mo>(</mo><msubsup><mi>X</mi><mi>t</mi><mi>ODE</mi></msubsup><mo>)</mo>'));
+      side.insertAdjacentHTML('beforeend', equation('slice-law',
+        '<msub><mi>J</mi><mi>t</mi></msub><mo>=</mo><msub><mi>b</mi><mi>t</mi></msub><msub><mi>p</mi><mi>t</mi></msub><mo>−</mo><mfrac><msubsup><mi>g</mi><mi>t</mi><mn>2</mn></msubsup><mn>2</mn></mfrac><mo>∇</mo><msub><mi>p</mi><mi>t</mi></msub><mo>,</mo><mspace width=".5em"/><msub><mi>v</mi><mi>t</mi></msub><mo>=</mo><msub><mi>J</mi><mi>t</mi></msub><mo>/</mo><msub><mi>p</mi><mi>t</mi></msub>'));
+      side.insertAdjacentHTML('beforeend', `<p class="key-point">${say('In generation time, b is the SDE drift and g is its spatially uniform noise coefficient. The ODE velocity Jₜ/pₜ incorporates both drift and diffusion. The score ∇ log pₜ enters because ∇pₜ/pₜ = ∇ log pₜ.', '생성 시각에서 b는 SDE의 드리프트, g는 위치에 무관한 잡음 계수다. ODE의 속도 Jₜ/pₜ는 드리프트와 확산을 함께 반영한다. ∇pₜ/pₜ = ∇ log pₜ이므로 이 식에 score가 나타난다.')}</p>`);
       side.insertAdjacentHTML('beforeend', `<dl class="formula-key">
         <dt>Xₜ</dt><dd>${say('The position of a randomly drawn particle at the selected height t.', '선택한 높이 t에서 무작위로 뽑은 입자 하나의 위치.')}</dd>
         <dt>Law(Xₜ)</dt><dd>${say('How those positions are distributed over the entire horizontal plane.', '그 위치들이 수평 평면 전체에 퍼져 있는 분포.')}</dd>
@@ -353,7 +364,7 @@
         proof.textContent = say(
           'For a smooth compactly supported test function f, differentiate E[f(Xₜ)] along the conditional paths. Conditioning on Xₜ gives dE[f(Xₜ)]/dt = E[∇f(Xₜ) · vₜ(Xₜ)], the weak form of the continuity equation. This is how a collection of conditional velocities determines the marginal field in the experiment.',
           '매끄럽고 지지집합이 콤팩트한 시험함수 f에 대해 조건부 경로를 따라 E[f(Xₜ)]를 미분한다. Xₜ로 조건화하면 dE[f(Xₜ)]/dt = E[∇f(Xₜ) · vₜ(Xₜ)]가 된다. 이는 연속 방정식의 약형이며, 조건부 속도들의 평균이 주변분포의 변화를 기술하는 이유다.');
-        label.after(proof);
+        side.append(proof);
       }
       section.append(derivation);
     }
@@ -375,9 +386,9 @@
   mean.classList.add('figure-visuals');
   const meanNotes = document.createElement('div');
   meanNotes.className = 'figure-notes';
-  meanNotes.innerHTML = `<h3>${say('Average velocity along the trajectory', '경로를 따라 계산한 구간 평균 속도')}</h3>
-    <p class="key-point">${say('The gold line extends only the initial tangent. The red line joins the start to the reference endpoint.', '황토색 선은 출발점의 접선을 연장한 것이다. 빨간 선은 출발점과 정밀 적분으로 구한 끝점을 잇는다.')}</p>`;
-  meanNotes.append(side.querySelector('.mean-flow-equation'), side.querySelector('.mean-flow-purpose'));
+  meanNotes.innerHTML = `<h3>${say('Predict the average velocity before integrating', '적분에 앞서 구간 평균 속도를 예측')}</h3>
+    <p class="key-point">${say('The model sees only the start and the two times. A separate reference rollout uses 4,096 field evaluations to measure endpoint error.', '모델에는 출발점과 두 시각만 입력한다. 끝점 오차는 속도장을 4,096회 평가한 별도의 기준 적분과 비교한다.')}</p>`;
+  meanNotes.append(side.querySelector('.mean-flow-equation'), ...side.querySelectorAll('.mean-flow-purpose'));
   meanLayout.append(mean, meanNotes);
   meanBlock.append(meanLayout);
   compositionLayout.before(meanBlock);
@@ -405,40 +416,14 @@
     graph.setAttribute('aria-describedby', id + '-description');
   }
 
-  byId('exposure').querySelector('.figure-layout').insertAdjacentHTML('beforebegin', `<div class="course-lab" id="noise-lab">
-    <div class="figure-layout"><div class="figure-visuals">
-      <h3>${say('Gaussian corruption of the target clusters', '정방향 잡음으로 군집 구조가 사라지는 과정')}</h3>
-      ${range('noise-amount', say('Noise coefficient τ', '잡음 계수 τ'), 0, 1, .01, .38)}
-      <svg id="noise-graph" viewBox="0 0 690 270" role="img" aria-label="${say('Target data and the same samples mixed with Gaussian noise','깨끗한 데이터와 같은 표본에 잡음을 섞은 결과')}"></svg>
-    </div><div class="figure-notes">
-      <h3>${say('From data to noise', '데이터에서 잡음으로')}</h3>
-      ${equation('forward-noise','<msub><mi>Z</mi><mi>τ</mi></msub><mo>=</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>τ</mi><mo>)</mo><mi>Y</mi><mo>+</mo><mi>τ</mi><mi>ε</mi><mo>,</mo><mspace width=".5em"/><mi>ε</mi><mo>∼</mo><mi>𝒩</mi><mo>(</mo><mn>0</mn><mo>,</mo><mi>I</mi><mo>)</mo>')}
-      <p class="key-point">${say('τ increases in the noising direction. The rest of the demo uses generation time t = 1 − τ. Each point keeps the same clean sample and noise draw as the slider moves.', 'τ가 커지는 방향이 정방향 잡음 과정이다. 이후 그림에서는 생성 시각 t = 1 − τ를 쓴다. 슬라이더를 움직여도 각 점에 대응하는 깨끗한 표본과 잡음은 고정된다.')}</p>
-      <p class="key-point">${say('At a given noise level the score is the gradient of log density. In this Gaussian model it can be evaluated exactly for the SDE and ODE below.', '각 잡음 수준의 score는 로그 밀도의 기울기다. 이 가우시안 모형에서는 아래 SDE와 ODE에 필요한 score를 해석적으로 계산할 수 있다.')}</p>
-    </div></div>
-  </div>`);
-
-  byId('geometry-section').querySelector('.figure-layout').insertAdjacentHTML('afterend', `<div class="course-lab" id="guidance-lab">
-    <div class="figure-layout"><div class="figure-visuals">
-      <h3>${say('How a class condition changes the score', '군집 조건을 주었을 때 score가 바뀌는 방향')}</h3>
-      <p class="graph-note">${say('Choose a component and click the plane to move the observation point. Both arrows originate at the same point and time.', '군집을 선택하고 평면을 클릭하면 관측점이 이동한다. 두 화살표는 같은 위치와 시각에서 계산한다.')}</p>
-      <div class="controls">${range('guide-time', say('Generation time t','생성 시각 t'), .05, .95, .01, .66)}
-        <label for="guide-class">${say('Condition','조건')}<select id="guide-class">${[1,2,3].map(i=>`<option value="${i-1}">${say('Cluster','군집')} ${i}</option>`).join('')}</select></label></div>
-      <svg id="guide-graph" viewBox="0 0 620 320" role="img" aria-label="${say('Score arrows with and without a class condition','군집 조건을 주기 전후의 score 화살표')}"></svg>
-      <p class="caption"><span class="blue">${say('Unconditional score','무조건 score')}</span> · <span class="red">${say('Conditional score','조건부 score')}</span></p>
-      <p class="readout" id="guide-result"></p>
-    </div><div class="figure-notes">
-      <h3>${say('Bayes decomposition', '베이즈 분해')}</h3>
-      ${equation('guided-score','<mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>|</mo><mi>c</mi><mo>)</mo><mo>=</mo><mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>c</mi><mo>|</mo><mi>x</mi><mo>)</mo>')}
-      <p class="key-point">${say('The extra term favors locations where class c has higher posterior probability. The red contours are the exact conditional density at the selected time.', '추가 항은 군집 c의 사후 확률이 커지는 방향을 더한다. 빨간 등고선은 선택한 시각의 정확한 조건부 밀도다.')}</p>
-      <p class="key-point">${say('This is exact class conditioning with unit guidance strength. The contours show a fixed-time density; the panel does not infer the output of arbitrary-strength guidance.', '이 그림은 강도 1의 정확한 군집 조건화다. 등고선은 고정된 한 시각의 밀도이며, 임의의 guidance 강도에서 샘플러가 만드는 최종 분포는 별개의 문제다.')}</p>
-    </div></div>
-  </div>`);
+  const exposure = byId('exposure');
+  const space = byId('space-section');
+  space.after(details(say('Additional views · 2D snapshots and projected density', '보조 그림 · 2D 단면과 투영 밀도'), [exposure]));
   const cost = byId('cost-section');
   const approximation = byId('approximation');
-  const appendix = details(say('Numerical check · field error and integration cost', '수치 비교 · 속도장 오차와 적분 비용'), []);
-  approximation.before(appendix);
-  appendix.append(approximation, cost);
+  const numerical = details(say('Numerical background · field error and integration cost', '수치 적분 배경 · 속도장 오차와 평가 비용'), [approximation, cost]);
+  flow.append(numerical);
+  flow.insertBefore(details(say('Composition and numerical error', '구간 합성과 수치 오차'), [compositionBlock]), flow.querySelector(':scope > .derivation') || numerical);
   document.querySelector('.model-explanation')?.remove();
   mainSections.forEach((index, i) => {
     byId(sections[index][0]).querySelector('.section-heading .number').textContent = sectionLabel(i);
@@ -447,12 +432,10 @@
   cost.querySelector('.section-heading .number').textContent = 'B.';
   document.querySelector('[data-i18n="referencesBody"]')?.closest('.reading-guide')?.remove();
   const references = [
-    ['Lecture 1 — Variational Perspective: VAEs, DDPM, and DDIM', 'Gaussian forward corruption as the motivation for reversing noise.', '가우시안 정방향 잡음 과정과 역과정을 학습하는 동기.'],
     ['Lecture 2 — Score-Based Perspective: From EBMs to NCSN', 'The log-density gradient at each noise level and the denoising interpretation.', '잡음 수준에 따른 로그 밀도 기울기와 Denoising Score Matching의 해석.'],
     ['Lecture 3 — Score SDE Framework', 'Reverse-time SDE, probability flow ODE, and the Fokker–Planck flux (pp. 42, 55, 70, 79).', '역시간 SDE, 확률 흐름 ODE, Fokker–Planck 확률 흐름(42, 55, 70, 79쪽).'],
     ['Lecture 4 — Flow-Based Perspective', 'Conditional-to-marginal velocity averaging and transport by the continuous-time velocity field.', '조건부 속도에서 주변 속도장을 구성하는 원리와 연속시간 수송.'],
     ['Lecture 5 — A Unified and Systematic Lens', 'Conditioning principle and the score–velocity relation for affine probability paths (pp. 11, 17, 25).', '조건화 원리와 아핀 확률 경로에서의 score–속도 관계(11, 17, 25쪽).'],
-    ['Lecture 6 — Guidance and Controllable Generation', 'Bayesian score decomposition and the distinction between unit-strength conditioning and arbitrary guidance scales (pp. 8, 16, 21).', '베이즈 score 분해와 단위 강도 조건화 및 임의 유도 강도의 구분(8, 16, 21쪽).'],
     ['Lecture 7 — Sophisticated Solvers for Fast Sampling', 'Separating solver error from field error and comparing the number of field evaluations.', '속도장 오차와 수치 적분 오차의 구분 및 속도장 평가 횟수의 비교.'],
     ['Lecture 8 — Distillation-Based Methods for Fast Sampling', 'Distribution matching versus pointwise matching of an input-to-output map (summary, slide 10).', '분포 일치와 입력별 흐름 사상 일치의 차이(슬라이드 10).'],
     ['Lecture 9 — Learning Fast Generators from Scratch', 'Finite-time solution maps, composition, and the Mean Flow chord (slides 31–35, 45–47).', '유한 시간의 해 사상, 구간 합성 및 Mean Flow 평균 속도(슬라이드 31–35, 45–47).']
@@ -468,8 +451,9 @@
   footer.insertAdjacentHTML('beforeend', `<details class="extra submission-notes">
     <summary>${say('Model, numerical methods, and source code', '실험 모형·수치 방법·소스 코드')}</summary>
     <p>${say('The main panels share one analytic three-component Gaussian mixture and exact score. Brownian motion is approximated by Euler–Maruyama, the probability flow by Heun, and individual endpoint maps are inspected through numerical rollouts.', '본문은 3성분 가우시안 혼합분포와 해석적인 score를 공유한다. 역시간 SDE는 Euler–Maruyama, 확률 흐름 ODE는 Heun으로 근사하며, 수치 궤적을 통해 입력별 도착점을 비교한다.')}</p>
+    <p>${say('Reproduce the fitted model by running node train-mean-flow.cjs from the ver4 folder. The script generates the endpoint targets, fits the ridge coefficients, and reports held-out RMSE before exporting the browser weights.', 'ver4 폴더에서 node train-mean-flow.cjs를 실행하면 학습을 재현할 수 있다. 이 스크립트는 도착점 목표를 만들고, 릿지 회귀 계수를 적합한 뒤 별도 검증 RMSE와 브라우저용 가중치를 저장한다.')}</p>
     <p>${say('The tank solves a two-dimensional scalar transport problem with a prescribed velocity field. Its radial reduction tests which flow properties can be identified from concentration alone; parameters are linked by the displayed normalization.', '수조에서는 주어진 속도장이 2차원 농도를 수송하는 과정을 계산한다. 아래 원형 대칭 모형은 표시된 환산식으로 수조 조건을 받아, 농도만 관측했을 때 구별할 수 있는 흐름의 범위를 확인한다.')}</p>
-    <p>${say('Use replay to follow each experiment or expand the manual controls to hold other variables fixed. Mean Flow is illustrated with an average velocity recovered from a refined numerical path.', '각 실험은 재생 버튼으로 살펴보거나 세부 조작에서 변수를 하나씩 고정해 비교할 수 있다. Mean Flow 그림에서는 정밀 수치 적분으로 얻은 경로의 평균 속도를 사용한다.')}</p>
+    <p>${say('A radial-basis model is fitted by ridge regression on Heun endpoint targets. The browser evaluates frozen coefficients. Test initial states use a separate seed and test start/end times are absent from the training grids.', 'Heun 도착점을 목표로 방사 기저 모델을 릿지 회귀로 학습한다. 브라우저에서는 고정된 계수로 예측한다. 검증용 초기 상태는 별도 시드로 뽑았고, 검증 시작·도착 시각은 학습 격자에 없다.')}</p>
     <a href="https://github.com/hellojoa1202/SNU_Archive/tree/main/2026-2/2026-2-Special-Topics-in-System-Software/Project">${say('Project source on GitHub', 'GitHub 프로젝트 소스')}</a>
   </details>`);
 

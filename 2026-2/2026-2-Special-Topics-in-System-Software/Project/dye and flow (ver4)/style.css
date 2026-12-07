@@ -221,3 +221,9 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 .worked-setup output { font-variant-numeric: tabular-nums; color: var(--blue-ink); }
 
 .submission-notes p { margin: 7px 0; max-width: 76ch; color: #495866; }
+
+.mean-flow-legend .learned { color: #74458b; }
+.endpoint-summary { width: min(100%, 410px); border-collapse: collapse; margin: 10px 0; font-size: 12px; text-align: left; }
+.endpoint-summary caption { text-align: left; color: #495866; margin-bottom: 4px; }
+.endpoint-summary td, .endpoint-summary th { border-bottom: 1px solid var(--line); padding: 4px 14px 4px 0; }
+.endpoint-summary td { font-variant-numeric: tabular-nums; }

@@ -47,71 +47,68 @@ function timePlot(limit) {
   return { project, axes, height, planeAt };
 }
 
+const meanCase = byId('mean-case');
+const meanEnd = byId('mean-end');
+const meanModel = MeanFlowWeights;
+const modelColor = '#74458b';
 let meanFlowKey;
-function drawMeanFlow(start) {
-  const s = M.T0;
-  const t = Number(byId('mean-end').value);
-  const key = [...start, t, byId('particle').value].join(':');
+
+function selectMeanTimes() {
+  const { times } = meanModel.cases[Number(meanCase.value)];
+  meanEnd.replaceChildren(...times.map(t => new Option(t.toFixed(2), t)));
+  meanEnd.selectedIndex = times.length - 1;
+}
+
+function drawMeanFlow() {
+  const index = Number(meanCase.value);
+  const { point: start, s } = meanModel.cases[index];
+  const t = Number(meanEnd.value);
+  const key = index + ':' + t;
   if (key === meanFlowKey) return;
   meanFlowKey = key;
-  byId('mean-end-value').value = fmt(t, 2);
-  const path = A.integrate([start], { T0: s, T1: t, nfe: 4096, method: 'heun', velocity: M.velocity }).paths[0];
-  const end = path.at(-1);
+  const path = A.integrate([start], {
+    T0: s, T1: t, nfe: meanModel.referenceNfe, method: 'heun', velocity: M.velocity
+  }).paths[0];
+  const reference = path.at(-1);
   const tangent = M.velocity(start, s);
-  const delta = t - s;
-  const mean = end.map((x, i) => (x - start[i]) / delta);
-  const euler = start.map((x, i) => x + delta * tangent[i]);
+  const euler = start.map((x, i) => x + (t - s) * tangent[i]);
+  const learned = MeanFlowDemo.predict(meanModel, start, s, t);
   const samples = path.filter((_, i) => i % 32 === 0);
-  const points = [...samples, euler];
-  const limits = [0, 1].map(i => [Math.min(...points.map(p => p[i])), Math.max(...points.map(p => p[i]))]);
+  const points = [...samples, euler, learned];
+  const limits = [0, 1].map(i => [
+    Math.min(...points.map(p => p[i])), Math.max(...points.map(p => p[i]))
+  ]);
   const center = limits.map(([lo, hi]) => (lo + hi) / 2);
-  const scale = Math.min(475 / Math.max(.18, limits[0][1] - limits[0][0]), 201 / Math.max(.18, limits[1][1] - limits[1][0]));
-  const project = ([x, y]) => [350 + scale * (x - center[0]), 143 - scale * (y - center[1])];
-  const line = (from, to, color, dash, width = 2) => polyline([from, to], project, color, width, dash);
+  const scale = Math.min(440 / Math.max(.18, limits[0][1] - limits[0][0]), 190 / Math.max(.18, limits[1][1] - limits[1][0]));
+  const project = ([x, y]) => [350 + scale * (x - center[0]), 141 - scale * (y - center[1])];
   const frame = '<rect x="36" y="12" width="628" height="254" rx="4" fill="#fafcfd" stroke="#e1e9ed"/>';
   const grid = [1, 2, 3, 4].map(i =>
     '<path d="M' + (36 + i * 628 / 5) + ',12 V266 M36,' + (12 + i * 254 / 5) + ' H664" stroke="#eaf0f3" fill="none"/>'
   ).join('');
-  const [ex, ey] = project(euler);
-  const [tx, ty] = project(end);
-  const close = Math.hypot(ex - tx, ey - ty) < 50;
-  byId('mean-flow-curve').innerHTML = frame + grid + '<text x="654" y="286" text-anchor="end" fill="#5b6b76">x₁</text>'
-    + '<text x="19" y="28" fill="#5b6b76">x₂</text>'
+  byId('mean-flow-curve').innerHTML = frame + grid
+    + '<text x="654" y="286" text-anchor="end" fill="#5b6b76">x₁</text><text x="19" y="28" fill="#5b6b76">x₂</text>'
     + polyline(samples, project, blue, 4)
-    + line(start, euler, '#8a640a', '4 5') + line(start, end, red, '')
-    + line(end, euler, '#647985', '2 4', 1.2)
-    + dot(start, project, ink, 4) + dot(end, project, red, 4) + dot(euler, project, '#8a640a', 4)
-    + label(start, project, 'xₛ', ink, -22, -8)
-    + label(end, project, 'xₜ', red, close ? -24 : 8, -12)
-    + label(euler, project, say('Euler endpoint', 'Euler 끝점'), '#8a640a', ex > 542 ? -96 : 8, close ? 19 : 16);
-  const difference = Math.hypot(...end.map((x, i) => x - euler[i]));
-  byId('mean-flow-result').textContent = `#${byId('particle').value} · ${say('Mean velocity', '구간 평균 속도')} = (${mean.map(x => fmt(x)).join(', ')}) · ${say('one-step endpoint error', '한 스텝의 끝점 오차')} = ${difference.toExponential(2)}`;
+    + polyline([start, euler], project, '#8a640a', 2, '4 5')
+    + polyline([start, learned], project, modelColor, 2)
+    + dot(start, project, ink, 4) + label(start, project, 'xₛ', ink, -22, -8)
+    + dot(euler, project, '#8a640a', 4) + dot(learned, project, modelColor, 5)
+    + dot(reference, project, blue, 3.3)
+    + label(reference, project, say('reference', '기준점'), blue, -42, -10)
+    + label(euler, project, 'Euler', '#8a640a', 8, 14)
+    + label(learned, project, say('learned', '모델 예측'), modelColor, 8, -9);
+  const error = point => Math.hypot(...reference.map((x, i) => x - point[i]));
+  byId('mean-flow-result').textContent = `#${index + 1} · s = ${fmt(s, 2)}, t = ${fmt(t, 2)} · ${say('endpoint error', '끝점 오차')} · Euler ${error(euler).toExponential(2)} · ${say('learned', '모델')} ${error(learned).toExponential(2)}`;
 }
 
-byId('mean-end').addEventListener('input', event => {
-  const start = LightLab.selectedStart();
-  if (start) drawMeanFlow(start);
-  emphasizeSection(event.currentTarget, ['mean-flow']);
+selectMeanTimes();
+drawMeanFlow();
+meanCase.addEventListener('change', () => {
+  selectMeanTimes();
+  drawMeanFlow();
 });
-
-byId('mean-curved-sample').addEventListener('click', () => {
-  const sample = byId('particle');
-  const { seed } = LightLab.snapshot();
-  const { starts } = M.dataset(Number(sample.max), seed);
-  let best = { index: 0, bend: -1 };
-  for (let index = 0; index < starts.length; index += 12) {
-    const start = starts[index];
-    const path = A.integrate([start], { nfe: 64, method: 'heun', velocity: M.velocity }).paths[0];
-    const [dx, dy] = path.at(-1).map((x, j) => x - start[j]);
-    const length = Math.hypot(dx, dy);
-    if (length < .15) continue;
-    const bend = Math.max(...path.map(([x, y]) => Math.abs(dx * (y - start[1]) - dy * (x - start[0])) / length));
-    if (bend > best.bend) best = { index, bend };
-  }
-  byId('mean-end').value = M.T1;
-  sample.value = best.index + 1;
-  sample.dispatchEvent(new Event('input', { bubbles: true }));
-  emphasizeSection(byId('mean-end'), ['mean-flow']);
+meanEnd.addEventListener('input', () => {
+  drawMeanFlow();
+  emphasizeSection(meanEnd, ['mean-flow']);
 });
 
 function drawMapErrors(start, s, u, t, budget) {
@@ -150,7 +147,6 @@ function drawMapErrors(start, s, u, t, budget) {
 function drawMap() {
   const start = LightLab.selectedStart();
   if (!start) return;
-  drawMeanFlow(start);
   const s = M.T0;
   const t = M.T1;
   const u = values.split;
@@ -770,103 +766,6 @@ pauseSynthesis();
 stopTankReplay();
 drawSynthesis(0, 0);
 
-const noiseAmount = byId('noise-amount');
-const clusterColors = ['#397b9f', '#a85567', '#778650'];
-const noiseRng = M.rng(619);
-const gaussian = () => Math.sqrt(-2 * Math.log(noiseRng())) * Math.cos(2 * Math.PI * noiseRng());
-const forwardSamples = Array.from({ length: 150 }, (_, i) => {
-  const component = i % M.means.length;
-  return {
-    clean: M.means[component].map(x => x + M.sigma * gaussian()),
-    noise: [gaussian(), gaussian()],
-    color: clusterColors[component]
-  };
-});
-
-function drawNoise() {
-  const tau = Number(noiseAmount.value);
-  byId('noise-amount-value').value = fmt(tau, 2);
-  byId('noise-graph').innerHTML = [0, 1].map(index => {
-    const center = index ? 518 : 172;
-    const project = ([x, y]) => [center + 40 * x, 139 - 40 * y];
-    const grid = `<rect x="${center - 155}" y="21" width="310" height="230" rx="4" fill="#f8fbfd" stroke="#e1e9ed"/>`
-      + polyline([[-3, 0], [3, 0]], project, '#cad9e1', .8)
-      + polyline([[0, -2.5], [0, 2.5]], project, '#cad9e1', .8);
-    const title = index ? say('After adding noise', '잡음을 섞은 표본') : say('Clean target', '깨끗한 목표 표본');
-    const cloud = forwardSamples.map(({ clean, noise, color }, i) => {
-      const point = index ? clean.map((x, j) => (1 - tau) * x + tau * noise[j]) : clean;
-      const trace = index && i % 25 === 0 ? polyline([clean, point], project, color + '65', 1, '2 3') : '';
-      return trace + dot(point, project, color + 'b5', i % 25 === 0 ? 3 : 2.15);
-    }).join('');
-    return grid + `<text x="${center}" y="15" text-anchor="middle" fill="${ink}">${title}</text>` + cloud;
-  }).join('');
-}
-
-noiseAmount.addEventListener('input', () => {
-  drawNoise();
-  emphasizeSection(noiseAmount, ['forward-noise']);
-});
-drawNoise();
-
-const guideSvg = byId('guide-graph');
-const guideTime = byId('guide-time');
-const guideClass = byId('guide-class');
-const guideProbe = [.25, .18];
-const guideProject = ([x, y]) => [310 + x * 64, 160 - y * 64];
-const guideClamp = x => Math.max(-1.45, Math.min(1.45, x));
-
-function drawGuidance() {
-  const t = Number(guideTime.value);
-  const c = Number(guideClass.value);
-  const { b, v } = M.stats(t);
-  const center = M.means[c].map(x => b * x);
-  const one = M.score(guideProbe, t);
-  const two = center.map((x, j) => (x - guideProbe[j]) / v);
-  const scale = .78 / Math.max(1, Math.hypot(...one), Math.hypot(...two));
-  const unconditional = guideProbe.map((x, j) => x + scale * one[j]);
-  const conditional = guideProbe.map((x, j) => x + scale * two[j]);
-  const posterior = M.posterior(guideProbe, t)[c];
-  let graph = '<rect x="90" y="10" width="440" height="300" rx="4" fill="#f9fbfc" stroke="#e1e9ed"/>';
-  graph += polyline([[-3.2, 0], [3.2, 0]], guideProject, '#cad8e0', 1)
-    + polyline([[0, -2.2], [0, 2.2]], guideProject, '#cad8e0', 1);
-  for (const segment of G.contours(M.density, t, 2.3, 29)) graph += polyline(segment, guideProject, '#7f9cad', .95);
-  for (const k of [.7, 1.4, 2]) {
-    const contour = circlePoints(k * Math.sqrt(v)).map(([x, y]) => [x + center[0], y + center[1]]);
-    graph += polyline(contour, guideProject, '#b36575', 1.3, '4 4');
-  }
-  guideSvg.innerHTML = graph + projectedVector(guideProbe, unconditional, guideProject, blue, 2.5)
-    + projectedVector(guideProbe, conditional, guideProject, red, 2.5)
-    + dot(guideProbe, guideProject, ink, 4)
-    + label(guideProbe, guideProject, 'x', ink, 7, -7)
-    + label(center, guideProject, 'c = ' + (c + 1), red, 7, 14);
-  byId('guide-time-value').value = fmt(t, 2);
-  byId('guide-result').textContent = `pₜ(c | x) = ${fmt(posterior)} · ${say('condition-induced score change', '조건에 따른 score 변화량')} = ${fmt(Math.hypot(...two.map((x, j) => x - one[j])))}`;
-}
-
-function updateGuidance(control) {
-  drawGuidance();
-  emphasizeSection(control, ['guided-score']);
-}
-
-guideTime.addEventListener('input', () => updateGuidance(guideTime));
-guideClass.addEventListener('change', () => updateGuidance(guideClass));
-guideSvg.setAttribute('tabindex', '0');
-guideSvg.addEventListener('pointerdown', event => {
-  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(guideSvg.getScreenCTM().inverse());
-  guideProbe[0] = guideClamp((point.x - 310) / 64);
-  guideProbe[1] = guideClamp((160 - point.y) / 64);
-  updateGuidance(guideSvg);
-});
-guideSvg.addEventListener('keydown', event => {
-  const shifts = { ArrowLeft: [-.08, 0], ArrowRight: [.08, 0], ArrowDown: [0, -.08], ArrowUp: [0, .08] };
-  const shift = shifts[event.key];
-  if (!shift) return;
-  event.preventDefault();
-  guideProbe.forEach((x, j) => { guideProbe[j] = guideClamp(x + shift[j]); });
-  updateGuidance(guideSvg);
-});
-drawGuidance();
-
 let extraReplay;
 function installAdditionalReplay(anchor, fields, tick, name) {
   const primary = document.createElement('div');
@@ -876,7 +775,6 @@ function installAdditionalReplay(anchor, fields, tick, name) {
   button.textContent = name;
   button.setAttribute('aria-pressed', 'false');
   primary.append(button);
-  if (anchor.id === 'mean-flow-curve') primary.append(byId('mean-curved-sample'));
   const manual = document.createElement('details');
   manual.className = 'extra lab-manual';
   const summary = document.createElement('summary');
@@ -885,7 +783,7 @@ function installAdditionalReplay(anchor, fields, tick, name) {
   group.className = 'controls';
   manual.append(summary, group);
   anchor.before(primary);
-  anchor.after(manual);
+  anchor.parentElement.append(manual);
   for (const field of fields) group.append(field.closest('label'));
   for (const empty of anchor.parentElement.querySelectorAll('.controls:empty, .mean-flow-controls:empty')) empty.remove();
   const stop = () => {
@@ -922,24 +820,10 @@ function installAdditionalReplay(anchor, fields, tick, name) {
   });
 }
 
-installAdditionalReplay(byId('noise-graph'), [noiseAmount], p => {
-  noiseAmount.value = fmt(p, 2);
-  drawNoise();
-  emphasizeSection(noiseAmount, ['forward-noise']);
-}, say('Play forward noising', '잡음 추가 재생'));
-
-installAdditionalReplay(guideSvg, [guideTime, guideClass], p => {
-  guideTime.value = fmt(.25 + .65 * p, 2);
-  guideProbe[0] = .7 * (2 * p - 1);
-  guideProbe[1] = .26 * Math.sin(p * 2 * Math.PI);
-  updateGuidance(guideTime);
-}, say('Play score comparison', 'score 비교 재생'));
-
-installAdditionalReplay(byId('mean-flow-curve'), [byId('mean-end')], p => {
-  const end = byId('mean-end');
-  end.value = fmt(.1 + .85 * p, 2);
-  end.dispatchEvent(new Event('input', { bubbles: true }));
-}, say('Play the time interval', '이동 구간 재생'));
+installAdditionalReplay(byId('mean-flow-curve'), [meanCase, meanEnd], progress => {
+  meanEnd.selectedIndex = Math.min(meanEnd.length - 1, Math.floor(progress * meanEnd.length));
+  meanEnd.dispatchEvent(new Event('input', { bubbles: true }));
+}, say('Compare time intervals', '시간 구간 비교 재생'));
 
 const pageHeader = document.querySelector('.project-header');
 const headerSize = new ResizeObserver(() => {
