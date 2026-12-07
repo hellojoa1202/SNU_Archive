@@ -147,7 +147,7 @@ function drawMeanFlow() {
     + label(learned, project, say('learned', '모델 예측'), modelColor, 8, -9);
   endpointInset('mean-flow-inset', reference, [[euler, eulerColor], [learned, modelColor]]);
   drawMeanErrorHistory(rows, row, s);
-  byId('mean-flow-result').innerHTML = `#${index + 1} · s = ${fmt(s, 2)} · <span data-symbol="time">t = ${fmt(t, 2)}</span> · <span data-symbol="duration">Δt = ${fmt(t - s, 2)}</span> · ${say('endpoint error', '끝점 오차')} · Euler ${eulerError.toExponential(2)} · ${say('learned', '모델')} ${learnedError.toExponential(2)}`;
+  byId('mean-flow-result').textContent = `#${index + 1} · s = ${fmt(s, 2)} · t = ${fmt(t, 2)} · Δt = ${fmt(t - s, 2)} · ${say('endpoint error', '끝점 오차')} · Euler ${eulerError.toExponential(2)} · ${say('learned', '모델')} ${learnedError.toExponential(2)}`;
   const difference = Math.abs(eulerError - learnedError);
   const observation = difference < .0005
     ? say('The two predictions are about equally far from the blue Heun reference for this interval.', '이 구간에서는 두 예측이 파란 Heun 기준점에서 비슷하게 떨어져 있다.')
@@ -221,31 +221,6 @@ function drawMap() {
     + dot(second3.at(-1), project, red, 2.5) + label(second3.at(-1), project, 't');
   const gap = Math.hypot(...direct.at(-1).map((q, i) => q - second.at(-1)[i]));
   byId('map-result').textContent = `#${byId('particle').value} · ${say('composition residual', '합성 잔차')} = ${gap.toExponential(2)} · NFE ${budget} = ${firstBudget} + ${budget - firstBudget} · ${drawMapErrors(start, s, u, t, budget)}`;
-}
-
-const controlSymbols = {
-  'space-time': 'time', 'geo-time': 'time', 'probe-x': 'probe', 'probe-y': 'probe',
-  'flux-time': 'time', 'flux-x': 'region', 'flux-y': 'region', 'map-shift': 'shift',
-  'mean-end': 'duration', 'compose-u': 'split', split: 'split', 'nfe-budget': 'budget',
-  'tank-time-manual': 'time', 'synthesis-local-time': 'time', 'synthesis-midpoint': 'split'
-};
-
-function markPrimary(scope, key) {
-  for (const symbol of scope.querySelectorAll('.symbol-mark[data-symbol], math [data-symbol]')) {
-    symbol.classList.toggle('is-current', symbol.dataset.symbol === key);
-  }
-}
-
-for (const [id, symbol] of Object.entries(controlSymbols)) {
-  const control = byId(id);
-  control.closest('label').dataset.controlSymbol = symbol;
-  const scope = control.closest('#heun-composition, section');
-  const focusSymbols = () => markPrimary(scope, symbol);
-  for (const event of ['focus', 'input', 'change']) control.addEventListener(event, focusSymbols);
-}
-for (const id of ['space-time', 'probe-x', 'flux-time', 'map-shift', 'mean-end', 'compose-u', 'split', 'nfe-budget', 'tank-time-manual']) {
-  const control = byId(id);
-  markPrimary(control.closest('#heun-composition, section'), controlSymbols[id]);
 }
 
 for (const id of ['split', 'budget']) {
@@ -389,14 +364,15 @@ document.addEventListener('visibilitychange', () => {
 const synthesis = byId('synthesis-graph');
 const synthesisPlay = byId('synthesis-play');
 const synthesisSteps = byId('synthesis-steps');
+const synthesisFrameSelect = byId('synthesis-frame');
 const examples = [...byId('synthesis-source').children];
 const synthesisTitles = [
   say('Equal dye concentration', '같은 물감 농도'), say('Average of opposite rotations', '반대 회전 속도의 평균'),
   say('Two tracer endpoints', '추적점의 두 도착 위치'), say('Flow map composition in 3D', '3D에서 보는 흐름 사상 합성')
 ];
 const synthesisNotes = [
-  say('Both panels use the same concentration scale. The dashed ring encloses the same probability as it expands.', '두 그림의 농도 색 범위는 같다. 점선 원은 넓어져도 안쪽의 확률 질량을 일정하게 유지한다.'),
-  say('Left: radial expansion. Right: expansion plus rotation. Rotation adds a tangential velocity along each concentration contour.', '왼쪽은 반지름 방향으로 퍼지고, 오른쪽은 회전도 한다. 회전이 더하는 속도는 등농도선에 접한다.'),
+  say('Compare the blue plumes as they spread. Both rings enclose the same mass. The numbered tracer can move to a different part of the ring when rotation is present.', '파란 물감이 퍼지는 모습을 비교해 보자. 두 점선 원은 같은 양의 물감을 감싼다. 회전을 더하면 번호가 붙은 추적점은 원의 다른 위치로 이동한다.'),
+  say('The arrows show velocity relative to the plume center. The right panel adds a component tangent to the concentration contours.', '화살표는 물감 중심에 대한 상대속도다. 오른쪽에서는 등농도선에 접하는 회전 속도가 더해진다.'),
   say('The same starting points are paired by color across the two panels. The concentration stays identical while the trajectories separate.', '같은 출발점에는 두 그림에서 같은 색을 붙였다. 농도는 계속 같지만 대응하는 입자들의 경로가 갈라진다.'),
   say('The rings bound a fixed mass at each time. The highlighted curves reach the same endpoint whether the rotating map is applied directly or split at u.', '시간별 원은 일정한 질량을 감싼다. 회전 사상을 한 번에 적용해도, u에서 나눠 합성해도 강조된 경로는 같은 끝점에 닿는다.')
 ];
@@ -406,6 +382,11 @@ const q = t => 1 + t;
 const startPoint = [1, 0];
 let angularSpeed = Math.PI / 2;
 const transport = (t, angle, point = startPoint) => E.dyeMap(point, 0, t, angle, q);
+const plumeCenter = t => synthesisFrameSelect.value === 'tank' ? [.28 * t, .94 - 1.7 * t] : [0, 0];
+function shownDyePoint([x, y], t) {
+  const [mx, my] = plumeCenter(t);
+  return [x + mx, y + my];
+}
 const stageDuration = 5400;
 const panelCenters = [180, 540];
 const palette = ['#946023', '#9c4460', '#256b9a', '#28705a', '#7361a1', '#76533c'];
@@ -442,23 +423,37 @@ function dyePath(from, to, angle, point = startPoint) {
 
 function drawDyePanel(index, stage, t) {
   const center = panelCenters[index];
-  const project = ([x, y]) => [center + 66 * x, 180 - 66 * y];
+  const panelProject = ([x, y]) => [center + 66 * x, 180 - 66 * y];
+  const project = point => panelProject(shownDyePoint(point, t));
+  const projectHistory = ([x, y, time]) => panelProject(shownDyePoint([x, y], time));
+  const [dyeX, dyeY] = project([0, 0]);
   const omega = index ? angularSpeed : 0;
-  const name = index ? say('Expansion + rotation', '확산과 회전') : say('Radial expansion', '반지름 방향 확산');
-  const stops = Array.from({ length: 13 }, (_, i) => {
-    const r = 2.5 * i / 12;
+  const name = index ? say('With rotation', '회전 있음') : say('Without rotation', '회전 없음');
+  const gradientRadius = 4.5;
+  const stops = Array.from({ length: 19 }, (_, i) => {
+    const r = gradientRadius * i / 18;
     const density = E.dyeDensity([r, 0], t, q);
-    return `<stop offset="${i / 12}" stop-color="#438db1" stop-opacity="${fmt(density * 2 * Math.PI * .67, 4)}"/>`;
+    return `<stop offset="${i / 18}" stop-color="#438db1" stop-opacity="${fmt(density * 2 * Math.PI * .67, 4)}"/>`;
   }).join('');
-  let svg = `<defs><radialGradient id="dye-density-${index}">${stops}</radialGradient>
-    <clipPath id="dye-panel-${index}"><rect x="${center - 161}" y="31" width="322" height="299" rx="5"/></clipPath></defs>
-    <rect x="${center - 161}" y="31" width="322" height="299" rx="5" fill="#f7fafc" stroke="#d8e4eb"/>
-    <g clip-path="url(#dye-panel-${index})"><circle cx="${center}" cy="180" r="165" fill="url(#dye-density-${index})"/>`;
-  svg += polyline([[-2.3, 0], [2.3, 0]], project, '#a8bccb', .75)
-    + polyline([[0, -2.15], [0, 2.15]], project, '#a8bccb', .75);
+  const panel = `x="${center - 161}" y="31" width="322" height="299" rx="5"`;
+  let svg = `<defs><radialGradient id="dye-density-${index}" gradientUnits="userSpaceOnUse" cx="${num(dyeX)}" cy="${num(dyeY)}" r="${gradientRadius * 66}">${stops}</radialGradient>
+    <clipPath id="dye-panel-${index}"><rect ${panel}/></clipPath></defs>
+    <rect ${panel} fill="#f7fafc" stroke="#d8e4eb"/>
+    <g clip-path="url(#dye-panel-${index})"><rect ${panel} fill="url(#dye-density-${index})"/>`;
+  for (const tick of [-2, -1, 0, 1, 2]) {
+    svg += polyline([[tick, -2.25], [tick, 2.25]], panelProject, '#42657d35', .8)
+      + polyline([[-2.45, tick], [2.45, tick]], panelProject, '#42657d35', .8);
+  }
+  if (synthesisFrameSelect.value === 'tank') {
+    svg += polyline([plumeCenter(0), plumeCenter(t)], panelProject, '#38576b', 1.8, '3 4')
+      + dot(plumeCenter(0), panelProject, '#38576b', 2.5)
+      + label(plumeCenter(0), panelProject, say('Release', '투입 위치'), '#38576b', 8, -7);
+  }
   for (const radius of [.6, 1, 1.4, 1.8]) {
     svg += polyline(circlePoints(radius * Math.sqrt(q(t))), project, radius === 1 ? '#3a6884' : '#7198af', radius === 1 ? 1.6 : .85, radius === 1 ? '4 4' : '');
   }
+  svg += dot([0, 0], project, '#163d57', 3.3)
+    + label([0, 0], project, say('Center', '물감 중심'), '#163d57', -61, 14);
   if (stage === 0) {
     const tagged = transport(t, omega);
     svg += dot(tagged, project, '#995216', 3.4) + label(tagged, project, '1', '#995216', 5, 11);
@@ -490,8 +485,8 @@ function drawDyePanel(index, stage, t) {
   if (stage === 2) {
     tracers.forEach((point, i) => {
       const end = transport(t, omega, point);
-      svg += polyline(dyePath(0, t, omega, point), project, palette[i], i === 0 ? 2.8 : 1.6)
-        + dot(point, project, '#233847', 2.4)
+      svg += polyline(dyePath(0, t, omega, point), projectHistory, palette[i], i === 0 ? 2.8 : 1.6)
+        + dot([...point, 0], projectHistory, '#233847', 2.4)
         + dot(end, project, palette[i], i === 0 ? 5.2 : 3.7)
         + label(end, project, String(i + 1), palette[i], 6, -5);
     });
@@ -500,8 +495,8 @@ function drawDyePanel(index, stage, t) {
 }
 
 function drawDyeVolume(progress, midpoint) {
-  const project3D = G.camera({ bound: 2, height: 3.15, width: 720, pixels: 380, yaw: 29, tilt: 23 });
-  const projectTime = ([x, y, t]) => project3D([x, y, 3.15 * t]);
+  const project3D = G.camera({ bound: 2.4, height: 3.15, width: 720, pixels: 380, yaw: 29, tilt: 23 });
+  const projectTime = ([x, y, t]) => project3D([...shownDyePoint([x, y], t), 3.15 * t]);
   const rings = [0, .25, .5, .75, 1];
   const radius = t => Math.sqrt(q(t));
   const mid = [...transport(midpoint, angularSpeed), midpoint];
@@ -518,8 +513,10 @@ function drawDyeVolume(progress, midpoint) {
   const slice = circlePoints(radius(progress), progress);
   svg += polyline(slice, projectTime, '#e4eff5', 1).replace('fill="none"', 'fill="#e4eff5" fill-opacity=".72"')
     + polyline(slice, projectTime, '#7298af', 1.5);
-  svg += polyline([[0, 0, 0], [0, 0, 1]], projectTime, '#859eaf', 1, '3 4')
-    + label([0, 0, 1], projectTime, 't', timeInk, 6, -10);
+  svg += polyline([[0, 0, 0], [0, 0, 1]], projectTime, '#859eaf', 1, '3 4');
+  const timeAxis = ([x, y, t]) => project3D([x, y, 3.15 * t]);
+  svg += polyline([[-1.55, -.55, 0], [-1.55, -.55, 1]], timeAxis, timeInk, 1)
+    + label([-1.55, -.55, 1], timeAxis, 't', timeInk, 6, -10);
   tracers.slice(1).forEach((point, i) => {
     svg += polyline(dyePath(0, progress, angularSpeed, point), projectTime, palette[i + 1] + '78', 1.4);
   });
@@ -658,8 +655,8 @@ function updateTankConclusion() {
   const gap = Math.hypot(...rotated.map((x, j) => x - noRotation[j]));
   const point = x => '(' + x.map(v => fmt(v)).join(', ') + ')';
   byId('tank-result-endpoints').textContent = say(
-    `At t = 1 the tracer reaches ${point(noRotation)} without rotation and ${point(rotated)} with rotation. Endpoint separation is ${fmt(gap)} even though the radial-model concentration difference is zero.`,
-    `t = 1에서 회전이 없으면 ${point(noRotation)}, 회전이 있으면 ${point(rotated)}에 도착한다. 원형 모형의 농도 차이는 0이고, 도착점 사이 거리는 ${fmt(gap)}다.`);
+    `Relative to the dye center at t = 1, the tracer reaches ${point(noRotation)} without rotation and ${point(rotated)} with rotation. The plumes have identical concentrations and the tracer endpoints are ${fmt(gap)} units apart.`,
+    `t = 1에 물감 중심을 기준으로 보면 회전이 없을 때는 ${point(noRotation)}, 회전이 있을 때는 ${point(rotated)}에 도착한다. 두 물감 덩어리의 농도 차이는 0이고, 추적점의 도착 위치는 ${fmt(gap)}만큼 떨어져 있다.`);
 }
 
 function drawDyeTank(progress) {
@@ -730,11 +727,11 @@ byId('tank-time-manual').addEventListener('input', event => {
   drawDyeTank(Number(event.currentTarget.value));
 });
 
-function drawSynthesis(stage, progress) {
+function drawSynthesis(stage, progress, syncTank = true) {
   currentProgress = progress;
   byId('synthesis-local-time').value = fmt(progress, 2);
   byId('synthesis-local-time-value').value = fmt(progress, 2);
-  drawDyeTank((stage + progress) / 4);
+  if (syncTank) drawDyeTank((stage + progress) / 4);
   byId('synthesis-progress').value = stage + progress;
   if (currentStage !== stage) {
     currentStage = stage;
@@ -745,9 +742,7 @@ function drawSynthesis(stage, progress) {
       button.setAttribute('aria-pressed', String(i === stage));
     });
     const [heading, body] = examples[stage].children;
-    const explanation = byId('synthesis-explanation');
-    explanation.innerHTML = `<h3>${heading.textContent}</h3>${body.innerHTML}`;
-    markPrimary(explanation, ['time', 'rotation', 'rotation', 'split'][stage]);
+    byId('synthesis-explanation').innerHTML = `<h3>${heading.textContent}</h3>${body.innerHTML}`;
   }
 
   const midpoint = Number(midpointControl.value);
@@ -761,19 +756,20 @@ function drawSynthesis(stage, progress) {
       <text x="443" y="372" text-anchor="middle" fill="${ink}">1/(2π)</text>` : '';
     synthesis.innerHTML = drawDyePanel(0, stage, progress) + drawDyePanel(1, stage, progress) + scale;
   }
-  const t = `<span data-symbol="time">t = ${fmt(progress, 2)}</span>`;
+  const t = `t = ${fmt(progress, 2)}`;
   const coordinates = point => '(' + point.map(x => fmt(x)).join(', ') + ')';
   const direct = transport(1, angularSpeed);
   const composed = E.dyeMap(transport(midpoint, angularSpeed), midpoint, 1, angularSpeed, q);
   const residual = Math.hypot(...direct.map((value, i) => value - composed[i]));
   const readings = [
-    `${t} · q(t) = ${fmt(q(progress), 2)} · ${say('density difference', '농도 차이')} = 0 · ${say('mass inside dashed contour', '점선 내부 확률 질량')} ≈ 39.3%`,
-    `${t} · ${say('radial coefficient', '반지름 방향 계수')} D/q(t) = ${fmt(.5 / q(progress))} · <span data-symbol="rotation">ω = ${fmt(angularSpeed)} rad</span>`,
-    `${t} · ${say('tracer 1', '추적 입자 1')} · v ${coordinates(transport(progress, 0))} / v + w ${coordinates(transport(progress, angularSpeed))}`,
-    `<span data-symbol="split">u = ${fmt(midpoint, 2)}</span> · ${say('rotation over the two intervals', '두 구간의 회전각')} · ${fmt(midpoint * angularSpeed * 180 / Math.PI, 1)}° + ${fmt((1 - midpoint) * angularSpeed * 180 / Math.PI, 1)}° = ${fmt(angularSpeed * 180 / Math.PI, 1)}° · ${say('endpoint gap', '끝점 차이')} ${residual.toExponential(1)}`
+    `${t} · ${say('Plume center', '물감 중심')} ${coordinates(plumeCenter(progress))} · q(t) = ${fmt(q(progress), 2)} · ${say('density difference', '농도 차이')} = 0`,
+    `${t} · ${say('radial coefficient', '반지름 방향 계수')} D/q(t) = ${fmt(.5 / q(progress))} · ω = ${fmt(angularSpeed)} rad`,
+    `${t} · ${say('tracer 1', '추적 입자 1')} · ${say('without rotation', '회전 없음')} ${coordinates(shownDyePoint(transport(progress, 0), progress))} / ${say('with rotation', '회전 있음')} ${coordinates(shownDyePoint(transport(progress, angularSpeed), progress))}`,
+    `u = ${fmt(midpoint, 2)} · ${say('rotation over the two intervals', '두 구간의 회전각')} · ${fmt(midpoint * angularSpeed * 180 / Math.PI, 1)}° + ${fmt((1 - midpoint) * angularSpeed * 180 / Math.PI, 1)}° = ${fmt(angularSpeed * 180 / Math.PI, 1)}° · ${say('endpoint gap', '끝점 차이')} ${residual.toExponential(1)}`
   ];
-  byId('synthesis-readout').innerHTML = readings[stage];
+  byId('synthesis-readout').textContent = readings[stage];
 }
+synthesisFrameSelect.addEventListener('change', () => drawSynthesis(currentStage, currentProgress, false));
 midpointControl.addEventListener('input', () => {
   pauseSynthesis();
   stopTankReplay();

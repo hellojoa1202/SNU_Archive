@@ -83,7 +83,7 @@
     </div>
     <div class="mean-flow-comparison">
       <h3>${say('One Euler step, one model prediction, and a fine reference path', 'Euler 한 스텝·모델 한 번의 예측·정밀 적분 비교')}</h3>
-      <p class="graph-note">${say('Replay to increase <span class="symbol-mark" data-symbol="duration">Δt</span>. Gold keeps the starting velocity for the whole interval. Purple uses a model of the interval average.', '재생하면 <span class="symbol-mark" data-symbol="duration">Δt</span>가 길어진다. 황토색은 출발 속도를 구간 내내 유지하고, 보라색은 모델이 예측한 구간 평균 속도를 쓴다.')}</p>
+      <p class="graph-note">${say('Replay to increase Δt. Gold keeps the starting velocity for the whole interval. Purple uses a model of the interval average.', '재생하면 Δt가 길어진다. 황토색은 출발 속도를 구간 내내 유지하고, 보라색은 모델이 예측한 구간 평균 속도를 쓴다.')}</p>
       <div class="mean-flow-controls">
         <label for="mean-case">${say('Held-out particle', '학습에 쓰지 않은 입자')}
           <select id="mean-case">${MeanFlowWeights.cases.map(({s}, i) => `<option value="${i}">#${i + 1} · s = ${s}</option>`).join('')}</select></label>
@@ -106,9 +106,9 @@
         <tbody><tr><td>${MeanFlowWeights.metrics.euler.toFixed(3)}</td><td>${MeanFlowWeights.metrics.learned.toFixed(3)}</td></tr></tbody></table>
     </div>
     <div class="equation mean-flow-equation"><math display="block"><mrow>
-      <msub><mover><mi>x</mi><mo>^</mo></mover><mi>t</mi></msub><mo>=</mo><msub><mi>x</mi><mi>s</mi></msub><mo>+</mo><mi data-symbol="duration">Δt</mi><msub><mi>h</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mi>s</mi></msub><mo>,</mo><mi>s</mi><mo>,</mo><mi>t</mi><mo>)</mo><mo>,</mo><mspace width=".5em"/><mi data-symbol="duration">Δt</mi><mo>=</mo><mi>t</mi><mo>−</mo><mi>s</mi>
+      <msub><mover><mi>x</mi><mo>^</mo></mover><mi>t</mi></msub><mo>=</mo><msub><mi>x</mi><mi>s</mi></msub><mo>+</mo><mi>Δt</mi><msub><mi>h</mi><mi>θ</mi></msub><mo>(</mo><msub><mi>x</mi><mi>s</mi></msub><mo>,</mo><mi>s</mi><mo>,</mo><mi>t</mi><mo>)</mo><mo>,</mo><mspace width=".5em"/><mi>Δt</mi><mo>=</mo><mi>t</mi><mo>−</mo><mi>s</mi>
     </mrow></math></div>
-    <p class="map-purpose mean-flow-purpose">${say('The exact interval average is displacement divided by elapsed time, (xₜ − xₛ)/(t − s). Multiplying it by Δt gives the displacement directly. This is the Mean Flow parameterization in Lecture 9.', '강의 9의 Mean Flow에서 구간 평균 속도는 변위 ÷ 경과 시간, 즉 (xₜ − xₛ)/(t − s)다. 평균 속도에 Δt를 곱하면 전체 변위가 바로 나온다.')}</p>
+    <p class="map-purpose mean-flow-purpose">${say('The straight purple segment from xₛ to the predicted endpoint is the displacement Δt · hθ in the formula. The model predicts the average velocity over the whole interval. The blue curve shows the reference trajectory between those times.', '출발점 xₛ에서 보라색 예측점까지 그은 선이 식의 변위 Δt · hθ다. 모델은 전체 구간의 평균 속도를 예측한다. 파란 곡선은 같은 시간 구간의 기준 궤적이다.')}</p>
     <p class="map-purpose mean-flow-purpose">${say('As t approaches s, the exact interval average tends to the instantaneous field used in Flow Matching. For longer intervals, the average accounts for changes along the whole path.', 't가 s에 가까워지면 정확한 구간 평균은 Flow Matching의 순간 속도장에 수렴한다. 긴 구간에서는 경로를 따라 달라지는 속도가 평균에 반영된다.')}</p>
     <h3 class="map-composition-title">${say('Composition check for the same velocity field', '같은 속도장에서의 구간 합성 검증')}</h3>
     <div class="controls">${range('split',say('Intermediate time u','중간 시각 u'),.08,.92,.01,.46)}
@@ -165,7 +165,7 @@
       <ol>
         <li>${say('Blue intensity is the concentration c. The arrows show water velocity u. The marked tracer follows u, while the dye both moves with the water and diffuses.', '파랑의 진하기는 농도 c다. 화살표는 물의 속도 u다. 표시한 추적점은 물의 속도를 따라가고, 물감은 물을 따라 이동하면서 주변으로 확산한다.')}</li>
         <li>${say('The dye flux J = cu − D∇c enters the same kind of mass balance as the probability current pₜvₜ in Section 3. The outward flux through a region’s boundary determines the change in dye inside it.', '물감 흐름 J = cu − D∇c에는 3번의 확률 흐름 pₜvₜ와 같은 질량 수지식이 적용된다. 영역 경계를 통과하는 순유출로 영역 안의 물감이 얼마나 변하는지 알 수 있다.')}</li>
-        <li>${say('The four panels replace the tank current with radial spreading plus an optional rigid rotation. That controlled model isolates a part of the velocity that changes tracer paths while preserving the concentration.', '아래에서는 수조의 복잡한 물길을 반지름 방향 확산과 강체 회전으로 단순화한다. 그 결과 농도는 그대로인데 추적점의 경로를 바꾸는 속도 성분을 따로 확인할 수 있다.')}</li>
+        <li>${say('In the controlled comparison below, a uniform current carries both plumes downstream as they spread. The right panel also adds rotation around the moving center. That gives both panels the same concentration throughout the motion while their tracers can take different routes.', '아래 비교에서는 일정한 물살이 물감 두 덩어리를 함께 아래로 옮기고, 두 덩어리 모두 이동하면서 퍼진다. 오른쪽에는 움직이는 중심을 도는 회전을 더한다. 이동 중 농도는 두 그림에서 계속 같지만, 추적점의 경로는 달라진다.')}</li>
       </ol>
     </div>
     <div class="worked-setup">
@@ -176,6 +176,12 @@
     <div id="synthesis-view" class="synthesis-view">
       <div class="synthesis-toolbar">
         <button type="button" id="synthesis-play" aria-controls="synthesis-graph">${say('Play synthesis', '전체 흐름 재생')}</button>
+        <label for="synthesis-frame">${say('Viewpoint','좌표 기준')}
+          <select id="synthesis-frame" aria-controls="synthesis-graph">
+            <option value="tank">${say('Fixed tank','수조에 고정')}</option>
+            <option value="plume">${say('Follow the dye center','물감 중심 따라가기')}</option>
+          </select>
+        </label>
         <div id="synthesis-steps" role="group" aria-label="${say('Synthesis stages', '종합 예제 단계')}"></div>
       </div>
       <div class="synthesis-status"><strong id="synthesis-stage" aria-live="polite"></strong>
@@ -199,7 +205,7 @@
         <dd>
           ${equation('dye-density','<msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>exp</mi><mo>(</mo><mo>−</mo><msup><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mn>2</mn></msup><mo>/</mo><mo>[</mo><mn>2</mn><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>]</mo><mo>)</mo></mrow><mrow><mn>2</mn><mi>π</mi><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac>')}
           ${equation('dye-flux','<msub><mo>∂</mo><mi>t</mi></msub><mi>p</mi><mo>+</mo><mo>∇</mo><mo>·</mo><mo>(</mo><mi>p</mi><mi>v</mi><mo>)</mo><mo>=</mo><mn>0</mn><mo>,</mo><mspace width=".5em"/><mi>v</mi><mo>=</mo><mo>−</mo><mi>D</mi><mo>∇</mo><mi>log</mi><mi>p</mi><mo>=</mo><mfrac><mi>D</mi><mi>q</mi></mfrac><mi>x</mi>')}
-          <p>${say('The concentration depends on radius. A rotational component w = ω(−x₂, x₁) stays tangent to its level sets, and has zero divergence, so ∇·(pₜw) = 0.', '농도는 반지름으로 정해진다. 회전 성분 w = ω(−x₂, x₁)는 등농도선에 접하고 자체 발산이 0이므로 ∇·(pₜw) = 0이다.')}</p>
+          <p>${say('In these equations x is measured from the moving center m(t). In fixed tank coordinates X, the blue shading is pₜ(X − m(t)). The current moves the center, q(t) sets how wide the dye spreads, and rotation follows the circular contours.', '이 식의 x는 움직이는 중심 m(t)로부터 잰 위치다. 수조의 고정 좌표 X에서 파란 농도는 pₜ(X − m(t))로 표시된다. 물살은 중심을 옮기고, q(t)는 퍼지는 폭을 정하며, 회전은 원형 등농도선을 따라간다.')}</p>
         </dd>
       </div>
       <div>
@@ -208,7 +214,7 @@
           ${equation('dye-mean','<mfrac><mrow><mo>(</mo><mi>v</mi><mo>+</mo><mi>w</mi><mo>)</mo><mo>+</mo><mo>(</mo><mi>v</mi><mo>−</mo><mi>w</mi><mo>)</mo></mrow><mn>2</mn></mfrac><mo>=</mo><mi>v</mi><mo>=</mo><mfrac><mi>D</mi><mrow><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac><mi>x</mi>')}
           ${equation('dye-rotation','<mi>w</mi><mo>=</mo><mi>ω</mi><mo>(</mo><mo>−</mo><msub><mi>x</mi><mn>2</mn></msub><mo>,</mo><msub><mi>x</mi><mn>1</mn></msub><mo>)</mo>')}
           ${equation('dye-invariance','<mo>∇</mo><mo>·</mo><mo>(</mo><mi>p</mi><mi>w</mi><mo>)</mo><mo>=</mo><mo>∇</mo><mi>p</mi><mo>·</mo><mi>w</mi><mo>+</mo><mi>p</mi><mo>∇</mo><mo>·</mo><mi>w</mi><mo>=</mo><mn>0</mn>')}
-          <p>${say('Give the two rotation directions equal initial weight. They have the same density at each time, so their posterior weights are also equal at every position.', '양쪽 회전에 처음부터 같은 비중을 준다. 두 경우 매 시각 밀도가 같으므로 어느 위치에서나 사후 가중치도 절반씩이다.')}</p>
+          <p>${say('The arrows are measured relative to the moving center. On the right, averaging the two arrows v + w and v − w cancels the tangential part, leaving the radial arrow v.', '화살표는 물감 중심을 따라가는 좌표에서 잰 속도다. 오른쪽의 v + w와 v − w를 평균하면 접선 방향 성분이 상쇄되어 반지름 방향 화살표 v가 남는다.')}</p>
         </dd>
       </div>
       <div>
@@ -289,7 +295,7 @@
     ],
     'geometry-section': [
       ['Read the arrows from left to right', '두 그림의 화살표 연결'],
-      ['The right plot uses weighted representative directions for the conditional velocity. Its mean agrees with the score-based identity for this Gaussian interpolation.', '오른쪽 그림의 후보는 조건부 속도를 대표하는 가중 화살표다. 그 평균은 이 가우시안 보간에서 score 관계식으로 구한 속도와 일치한다.']
+      ['The small arrows are possible velocities at the chosen x and t. The bars give their weights grouped by target cluster. The red arrow is the result of the conditional expectation, vₜ(x).', '작은 화살표는 선택한 x와 t에서 가능한 속도들이다. 막대에는 그 가중치를 목표 군집별로 합쳐 표시했다. 빨간 화살표가 조건부 평균으로 구한 vₜ(x)다.']
     ],
     approximation: [
       ['Compare field bias and step size separately', '편향과 격자의 역할 구분'],
@@ -301,7 +307,7 @@
     ],
     'map-section': [
       ['Follow one assignment', '입력 하나의 대응 추적'],
-      ['Permuting endpoint labels preserves the empirical output measure. Paired RMSE depends on the input labels and therefore detects changes in the map even when the output measure stays fixed.', '끝점을 순열로 재배정해도 경험적 출력분포는 보존된다. 입력별 끝점 RMSE는 같은 입력의 두 결과를 비교하므로 출력분포가 같아도 달라진 대응을 감지한다.']
+      ['Both panels contain the same set of dots, which is the equality in the first equation. For one input i, the two arrows point to its original and reassigned endpoints. The second equation uses the distance between those tips to compute RMSE across inputs.', '양쪽 그림에 찍힌 도착점 집합이 같다는 게 첫 번째 식의 등호다. 출발점 i 하나를 고르면 두 화살표가 원래 도착점과 재배정된 도착점을 가리킨다. 두 번째 식은 두 화살표 끝 사이 거리를 모든 입력에 대해 모아 RMSE를 구한다.']
     ],
     'flow-map': [
       ['Read the intermediate point u', '중간점 u 읽기'],
@@ -341,15 +347,15 @@
     }
     if (id === 'space-section') {
       visuals.insertAdjacentHTML('afterbegin', `<ol class="slice-guide">
-        <li>${say('Choose a height <span class="symbol-mark" data-symbol="time">t</span>. Each dot is one particle’s position at that time.', '높이 <span class="symbol-mark" data-symbol="time">t</span>를 고른다. 점 하나가 그 시각의 입자 한 개 위치다.')}</li>
+        <li>${say('Choose a height t. Each dot is one particle’s position at that time.', '높이 t를 고른다. 점 하나가 그 시각의 입자 한 개 위치다.')}</li>
         <li>${say('Compare where the dots cluster. We call the distribution at one time the <strong>time marginal</strong>.', '두 그림에서 점이 모인 위치를 비교한다. 한 시각의 분포를 <strong>주변분포</strong>라고 부른다.')}</li>
         <li>${say('Follow the bold line. The SDE adds a random kick at each step. The ODE follows its velocity field.', '진한 선 하나를 따라간다. SDE는 이동 중에 잡음이 들어가고, ODE는 정해진 속도장을 따라간다.')}</li>
       </ol>`);
       visuals.insertAdjacentHTML('beforeend', `<article class="slice-evidence">
         <h3>${say('Same slice viewed along the x axis', '같은 단면의 입자를 x축에 모아 보기')}</h3>
         <p class="graph-note">${say('Compare the two outlines against the black reference. The short ticks mark the same numbered particle in each run.', '두 점구름을 x축에 투영한 뒤 검은 기준선과 비교한다. 아래쪽의 짧은 눈금은 두 실험에서 같은 번호의 입자를 가리킨다.')}</p>
-        <p class="caption"><span class="blue">SDE</span> · <span class="red">ODE</span> · ${say('Black dashed · projection of the common density <span class="symbol-mark" data-symbol="density">p</span>', '검은 점선 · 공통 밀도 <span class="symbol-mark" data-symbol="density">p</span>의 투영')}</p>
-        <p class="slice-values"><span class="symbol-mark" data-symbol="time">t = <output id="slice-clock"></output></span>
+        <p class="caption"><span class="blue">SDE</span> · <span class="red">ODE</span> · ${say('Black dashed · projection of the common density p', '검은 점선 · 공통 밀도 p의 투영')}</p>
+        <p class="slice-values"><span class="slice-clock">t = <output id="slice-clock"></output></span>
           ${say('Tracked particle separation in the plane', '선택한 입자의 평면상 거리')} <output id="slice-path-gap"></output></p>
       </article>`);
       visuals.querySelector('.slice-evidence .caption').after(projectedDensity);
@@ -359,8 +365,7 @@
         ${equation('slice-velocity', '<msub><mi>v</mi><mi>t</mi></msub><mo>=</mo><mfrac><msub><mi>J</mi><mi>t</mi></msub><msub><mi>p</mi><mi>t</mi></msub></mfrac><mo>=</mo><msub><mi>b</mi><mi>t</mi></msub><mo>−</mo><mfrac><msubsup><mi>g</mi><mi>t</mi><mn>2</mn></msubsup><mn>2</mn></mfrac><mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub>')}
         <p class="key-point">${say('The same starting density and the same density equation give the same distribution at height t. The displayed points are finite samples.', '출발 분포와 밀도 변화식이 같으므로 높이 t에서 두 분포가 같다. 화면의 점구름은 각 과정에서 뽑은 유한 표본이다.')}</p>
         ${equation('slice-law', '<mi>Law</mi><mo>(</mo><msubsup><mi>X</mi><mi>t</mi><mi>SDE</mi></msubsup><mo>)</mo><mo>=</mo><mi>Law</mi><mo>(</mo><msubsup><mi>X</mi><mi>t</mi><mi>ODE</mi></msubsup><mo>)</mo>')}
-        <div class="symbol-legend"><span><span class="symbol-mark is-current">${say('Yellow','노랑')}</span>${say('Main variable','지금 보는 변수')}</span>
-        <span><span class="symbol-mark">${say('Green','초록')}</span>${say('Related symbol','함께 읽는 기호')}</span></div>`);
+        <p class="key-point">${say('The equality is what the two clouds on the same horizontal slice illustrate. Their x-axis projections concentrate near the same peaks. The two traced lines show where one particle traveled.', '이 등호에 해당하는 건 같은 높이의 두 점구름이다. x축에 모아 보면 두 분포가 비슷한 위치에서 높아진다. 진한 선 두 개를 따라가면 선택한 입자가 각각 어떤 경로로 왔는지 볼 수 있다.')}</p>`);
       const clockNote = document.createElement('p');
       clockNote.className = 'math-reading';
       clockNote.textContent = say('The lecture derives probability flow ODE equality in diffusion time. The demonstration uses the generation clock t, which increases toward clean data. Here bₜ is the reverse SDE drift written in that clock, and gₜ depends only on time. The score appears when dividing ∇pₜ by pₜ.', '강의에서는 확산 시각으로 확률 흐름 ODE의 분포 일치를 유도한다. 화면의 t는 데이터 쪽으로 갈수록 커지는 생성 시각이다. bₜ는 이 시각으로 쓴 역시간 SDE의 드리프트이고 gₜ는 시각에만 의존한다. ∇pₜ를 pₜ로 나누면 score인 ∇log pₜ가 나온다.');
@@ -467,7 +472,7 @@
     <div class="figure-layout">
       <div class="figure-visuals">
         ${figure('flux-graph', say('Particles entering and leaving the rectangle', '사각형 안으로 들어오고 밖으로 나가는 입자'), '0 0 660 400')}
-        <p class="graph-note">${say('Blue trails enter the rectangle and red trails leave it. The four arrows show the net flux at each edge. Compare their signed sum with the slope of the mass curve below.', '파란 궤적은 사각형 안으로 들어오고, 빨간 궤적은 밖으로 나간다. 네 화살표의 숫자를 부호까지 더한 뒤, 아래 질량 그래프의 기울기와 부호가 반대인지 확인해 보자.')}</p>
+        <p class="graph-note">${say('Blue trails enter the rectangle and red trails leave it. Each arrow gives the net flux through one edge.', '파란 궤적은 사각형 안으로 들어오고, 빨간 궤적은 밖으로 나간다. 화살표 하나는 한 변을 지나는 순흐름을 나타낸다.')}</p>
         <p class="readout" id="flux-particles"></p>
         <div class="controls">
           ${range('flux-time', say('Generation time', '생성 시각'), .06, .94, .01, .60)}
@@ -482,7 +487,8 @@
       <div class="figure-notes">
         <h3>${say('Mass balance for a fixed region', '고정된 영역의 질량 수지')}</h3>
         ${equation('mass-balance','<mfrac><mrow><mi>d</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mo>∫</mo><mi>A</mi></msub><msub><mi>p</mi><mi>t</mi></msub><mi>d</mi><mi>x</mi><mo>=</mo><mo>−</mo><msub><mo>∮</mo><mrow><mo>∂</mo><mi>A</mi></mrow></msub><msub><mi>p</mi><mi>t</mi></msub><msub><mi>v</mi><mi>t</mi></msub><mo>·</mo><mi>n</mi><mi>d</mi><mi>S</mi>')}
-        <p class="key-point">${say('A is the rectangle, pₜ is the density, vₜ is the velocity from Section 2, and n is the outward unit normal. The balance check compares the four edge integrals with a separate finite difference of the mass inside A. Both use the analytic density.', 'A는 사각형, pₜ는 확률 밀도, vₜ는 2번의 속도장, n은 경계의 바깥쪽 단위 법선이다. 네 변에서 적분한 순유출과 A 내부 질량을 시간 차분해 구한 변화율을 비교한다. 두 계산 모두 해석적 밀도를 사용한다.')}</p>
+        <p class="key-point">${say('On the left of the equation is the slope of the gold tangent. On the right is the sum of the four boundary arrows with its sign reversed. So net outflow gives a downward slope.', '식의 왼쪽은 아래 그래프에서 황토색 접선의 기울기다. 오른쪽은 사각형 네 변의 화살표 값을 부호까지 더한 뒤 부호를 뒤집은 값이다. 그래서 순유출이 양수면 접선이 아래로 기운다.')}</p>
+        <p class="key-point">${say('A is the rectangle and n points outward. The derivative and the edge fluxes are calculated independently from the analytic density and the velocity field from Section 2.', 'A는 사각형이고 n은 바깥쪽 법선이다. 2번의 속도장과 해석적 밀도를 사용해 질량 변화율과 경계 흐름을 독립적으로 계산한다.')}</p>
         <p class="key-point">${say('Move the rectangle to compare a different region. Both calculations and the time-history curve keep the chosen region fixed.', '사각형을 옮기면 다른 영역을 비교할 수 있다. 두 계산과 아래 시간 곡선은 선택한 사각형을 고정한 상태에서 구한다.')}</p>
         <p class="key-point">${say('This balance only constrains net flux, so the final dye experiment asks which velocity components can leave the concentration unchanged.', '이 식이 제한하는 것은 경계의 순흐름이다. 마지막 물감 예제에서는 어떤 속도 성분을 더해도 농도가 변하지 않는지 확인한다.')}</p>
       </div>
@@ -510,11 +516,11 @@
       </div>
       <div class="figure-notes">
         <h3>${say('Accuracy and consistency answer different questions','기준점 정확도와 두 예측의 일치 정도')}</h3>
-        <p class="key-point">${say('Along an exact ODE trajectory, stopping at <span class="symbol-mark" data-symbol="split">u</span> and starting again gives the same endpoint. The velocity field and the state at the restart are the same.', '정확한 ODE 궤적을 따라가다 <span class="symbol-mark" data-symbol="split">u</span>에서 멈춘 뒤 다시 출발해도 끝점은 같다. 같은 속도장에서 바로 그때의 위치를 초기값으로 넣기 때문이다.')}</p>
+        <p class="key-point">${say('Along an exact ODE trajectory, stopping at u and starting again gives the same endpoint. The velocity field and the state at the restart are the same.', '정확한 ODE 궤적을 따라가다 u에서 멈춘 뒤 다시 출발해도 끝점은 같다. 같은 속도장에서 바로 그때의 위치를 초기값으로 넣기 때문이다.')}</p>
         ${equation('exact-join','<msub><mi>Φ</mi><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>∘</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>=</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub>')}
         <p class="key-point">${say('The fitted model restarts from a predicted state. Its first error changes the input to the second call, so the equality becomes a check on the model.', '학습 모델의 두 번째 호출은 첫 번째 예측값에서 시작한다. 첫 오차가 다음 호출의 입력에 들어가므로, 아래 식으로 두 예측이 얼마나 일치하는지 확인한다.')}</p>
         ${equation('learned-join','<msub><mover><mi>Φ</mi><mo>^</mo></mover><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>∘</mo><msub><mover><mi>Φ</mi><mo>^</mo></mover><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>≈</mo><msub><mover><mi>Φ</mi><mo>^</mo></mover><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub>')}
-        <p class="key-point">${say('Vary u and compare the gap between the predictions with each prediction’s error against Heun. The yellow line is the gap, purple is the direct error, and the dashed gray line is the split error.', 'u를 옮기며 두 예측 사이 거리와 각 예측의 Heun 기준 오차를 비교한다. 황토색은 예측 간 거리, 보라색은 한 번 예측의 오차, 회색 점선은 두 번 예측의 오차다.')}</p>
+        <p class="key-point">${say('At the final time t, the gold connector joins the gray endpoint on the left of ≈ to the purple endpoint on the right of ≈. Its length measures how closely the model satisfies the composition equation.', '마지막 시각 t에서 황토색 선이 ≈ 왼쪽의 회색 끝점과 오른쪽의 보라색 끝점을 잇는다. 그 선이 짧을수록 모델이 합성식에 가깝게 동작한다.')}</p>
         <p class="key-point">${say('The initial particle is shared with Section 5. If its selected interval is too short to split into two training-scale durations, the display uses the next eligible end time.', '시작 입자는 5번의 선택을 공유한다. 선택한 시간 구간을 학습 범위의 두 짧은 구간으로 나누기 어려우면, 나눌 수 있는 다음 도착 시각을 사용한다.')}</p>
       </div>
     </div>
@@ -565,27 +571,4 @@
     <a href="https://github.com/hellojoa1202/SNU_Archive/tree/main/2026-2/2026-2-Special-Topics-in-System-Software/Project">${say('Project source on GitHub', 'GitHub 프로젝트 소스')}</a>
   </details>`);
 
-  // Match only the MathML tokens that have a counterpart in a control or plot.
-  const symbolContexts = [
-    ['#space-section .equation, #geometry-section .equation, [data-equation="mass-balance"], .mean-flow-equation, .dye-tank math, [data-equation="dye-density"], [data-equation="dye-flux"], [data-equation="dye-mean"], [data-equation="dye-composition"]', 't', 'time'],
-    ['[data-equation="slice-flux"], [data-equation="slice-velocity"]', 'p', 'density'],
-    ['#eq-mean, #eq-bridge', 'x', 'probe'],
-    ['[data-equation="mass-balance"]', 'A', 'region'],
-    ['[data-equation="permutation"], [data-equation="endpoint-error"]', 'k', 'shift'],
-    ['[data-equation="exact-join"], [data-equation="learned-join"], [data-equation="join"], [data-equation="dye-join"]', 'u', 'split'],
-    ['[data-equation="budget-cost"]', 'B', 'budget'],
-    ['[data-equation="dye-rotation"], [data-equation="dye-endpoint"], [data-equation="dye-composition"]', 'ω', 'rotation'],
-    ['[data-equation="dye-mean"], [data-equation="dye-rotation"]', 'w', 'rotation']
-  ];
-  for (const [selector, token, name] of symbolContexts) {
-    for (const formula of document.querySelectorAll(selector)) {
-      for (const symbol of formula.querySelectorAll('mi')) {
-        if (symbol.textContent === token) symbol.dataset.symbol = name;
-      }
-    }
-  }
-  for (const id of ['eq-mean', 'eq-bridge']) {
-    const subscript = byId(id).querySelector('math > msub:first-child');
-    if (subscript) subscript.firstElementChild.dataset.symbol = 'velocity';
-  }
 })();

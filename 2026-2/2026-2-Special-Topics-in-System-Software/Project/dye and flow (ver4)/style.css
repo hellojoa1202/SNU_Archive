@@ -2,11 +2,7 @@
   --symbol-time: #26734e;
   --symbol-probe: #1e6c85;
   --symbol-shift: #8a405f;
-  --symbol-velocity: #ae4c54;
   --symbol-budget: #72568a;
-  --symbol-rotation: #926018;
-  --symbol-primary-marker: #ffe36b;
-  --symbol-related-marker: #bdeba4;
   display: grid; grid-template-columns: 155px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; padding-inline: 22px;
 }
 .project-layout main { width: 100%; min-width: 0; }
@@ -64,7 +60,7 @@
 .control-callout { background: #f5f9fb; border-left: 2px solid var(--blue); padding: 10px 14px 3px; }
 .derivation { margin-top: 18px; }
 .supporting-plots { margin-top: 18px; }
-.synthesis-toolbar { display: flex; flex-wrap: wrap; gap: 8px 15px; margin-bottom: 12px; }
+.synthesis-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 15px; margin-bottom: 12px; }
 #synthesis-steps { display: flex; flex-wrap: wrap; gap: 5px; }
 #synthesis-steps button { min-height: 32px; padding: 4px 8px; }
 #synthesis-steps button[aria-pressed="true"] { background: #edf6fa; border-color: var(--blue-ink); color: var(--blue-ink); }
@@ -109,38 +105,6 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
   color: inherit;
   background-color: transparent;
 }
-[data-symbol="time"], [data-symbol="duration"], [data-symbol="split"],
-[data-control-symbol="time"], [data-control-symbol="duration"], [data-control-symbol="split"] {
-  --symbol-ink: var(--symbol-time);
-}
-[data-symbol="probe"], [data-symbol="region"],
-[data-control-symbol="probe"], [data-control-symbol="region"] {
-  --symbol-ink: var(--symbol-probe);
-}
-[data-symbol="shift"], [data-control-symbol="shift"] {
-  --symbol-ink: var(--symbol-shift);
-}
-[data-symbol="velocity"] { --symbol-ink: var(--symbol-velocity); }
-[data-symbol="budget"], [data-control-symbol="budget"] {
-  --symbol-ink: var(--symbol-budget);
-}
-[data-symbol="rotation"] { --symbol-ink: var(--symbol-rotation); }
-.project-layout [data-symbol], .project-layout label[data-control-symbol] {
-  color: var(--symbol-ink);
-}
-.symbol-mark, .project-layout math [data-symbol] {
-  font-weight: 700;
-  color: #283322;
-  background-color: var(--symbol-related-marker);
-  border-radius: 2px;
-}
-.symbol-mark { padding-inline: .16em; }
-.project-layout :is(.symbol-mark, math [data-symbol]).is-current {
-  color: #352b0b;
-  background-color: var(--symbol-primary-marker);
-}
-.symbol-legend { display: flex; flex-wrap: wrap; gap: 5px 13px; margin: 8px 0 0; color: #586773; font-size: 11px; }
-.symbol-legend .symbol-mark { margin-right: 4px; }
 .plot-result {
   margin: 8px 0 11px;
   border-left: 2px solid #9dbbc8;
@@ -153,7 +117,7 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 .slice-evidence .caption { margin: 1px 0 0; }
 #space-section #density { height: 135px; }
 .slice-values { margin-top: 4px; color: #455762; font-size: 12px; font-variant-numeric: tabular-nums; }
-.slice-values .symbol-mark { margin-right: 8px; }
+.slice-clock { margin-right: 8px; }
 .probe-weights { margin: 10px 0 0; }
 .weight-bars { display: grid; gap: 3px; margin: 6px 0; }
 .weight-bars > div {
@@ -168,10 +132,6 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 .weight-bars meter::-webkit-meter-optimum-value { background: #377992; }
 .weight-bars meter::-moz-meter-bar { background: #377992; }
 .weight-bars output { text-align: right; }
-.project-layout label[data-control-symbol] :is(input[type="range"], output) {
-  accent-color: var(--symbol-ink);
-  color: var(--symbol-ink);
-}
 .graph-note {
   margin: 4px 0 6px;
   color: var(--muted);
