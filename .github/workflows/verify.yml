@@ -52,14 +52,14 @@ jobs:
           import re
           from urllib.parse import quote, unquote
           project = Path('_site/2026-2/2026-2-Special-Topics-in-System-Software/Project')
-          for folder in project.iterdir():
-              if not folder.is_dir():
-                  continue
-              digest = lambda path: sha256(path.read_bytes()).hexdigest()[:12]
+          folders = [folder for folder in project.iterdir() if folder.is_dir()]
+          digest = lambda path: sha256(path.read_bytes()).hexdigest()[:12]
+          for folder in folders:
               worker, model, app = folder/'worker.js', folder/'model.js', folder/'app.js'
               if worker.exists():
                   worker.write_text(worker.read_text().replace("importScripts('model.js')", "importScripts('model.js?v=" + digest(model) + "')"))
-                  app.write_text(app.read_text().replace("new Worker('../worker.js')", "new Worker('../worker.js?v=" + digest(worker) + "')"))
+                  app.write_text(app.read_text().replace("new URL('worker.js',", "new URL('worker.js?v=" + digest(worker) + "',"))
+          for folder in folders:
               for page in folder.rglob('*.html'):
                   def version(match):
                       path = page.parent / unquote(match.group(2))

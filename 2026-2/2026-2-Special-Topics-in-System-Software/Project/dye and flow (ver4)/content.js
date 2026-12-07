@@ -1,77 +1,123 @@
 'use strict';
 
-const FlowCopy = {
-  title: ['From density to flow maps', '분포에서 흐름 사상까지'],
-  intro: ['What does a time series of densities tell us about the motion of individual samples?', '시간에 따른 밀도를 알면 개별 표본이 어떻게 이동했는지도 알 수 있을까?'],
-  time: ['Time slice', '단면 시각'],
-  sample: ['Sample', '선택 표본'],
-  yaw: ['Camera rotation', '카메라 회전'],
-  surface: ['Analytic density surface · height represents density', '해석적 밀도 곡면 · 높이는 밀도'],
-  probe: ['Observation point', '관측점'],
-  directions: ['Conditional velocities', '조건부 속도'],
-  reassign: ['Endpoint shift', '끝점 재배정'],
-  original: ['ODE endpoint assignment', 'ODE의 끝점 배정'],
-  shifted: ['Reassigned endpoints', '재배정한 끝점'],
-  split: ['Intermediate time', '중간 시각'],
-  budget: ['Field evaluations (NFE)', '속도장 평가 횟수 (NFE)'],
-  mapPlot: ['Direct and split Heun paths', '한 구간과 두 구간으로 적분한 Heun 경로'],
-  rotation: ['Angular speed', '각속도'],
-  diffusion: ['Radial spreading', '반지름 방향 확산'],
-  swirl: ['Spreading with rotation', '회전을 더한 확산'],
-  sections: [
-    {
-      id: 'marginals', lecture: ['Lectures 2–3', '2–3강'],
-      title: ['One density, different trajectories', '같은 밀도, 서로 다른 궤적'],
-      points: [
-        ['Score points toward the steepest increase in log density at the current time.', 'Score는 현재 시각의 로그 밀도가 가장 가파르게 증가하는 방향을 나타낸다.'],
-        ['With the exact score and a shared initial law, the reverse SDE and probability flow ODE have the same time marginals. The selected sample follows two different trajectories.', '정확한 score와 같은 초기 분포를 쓰면 역 SDE와 확률 흐름 ODE는 같은 시각별 주변분포를 따른다. 같은 점에서 출발한 표본의 궤적은 달라질 수 있다.'],
-        ['The slice shows numerical samples and analytic density contours. Displayed time is on the solver grid.', '단면에는 수치 표본과 해석적 밀도 등고선이 함께 나타난다. 표시 시각은 솔버 격자에 맞춘다.']
-      ],
-      equations: ['sₜ(x) = ∇ₓ log pₜ(x)', 'dXₜ = [Xₜ/t + 2cₜsₜ(Xₜ)] dt + √(2cₜ) dWₜ', 'dXₜ/dt = Xₜ/t + cₜsₜ(Xₜ),    cₜ = (1−t)/t'],
-      note: ['Generation time t runs from 0.05 to 0.95 in the Gaussian-mixture model.', '가우시안 혼합 모형에서 생성 시각 t의 범위는 0.05–0.95다.']
-    },
-    {
-      id: 'field', lecture: ['Lectures 4–5', '4–5강'],
-      title: ['From conditional paths to one velocity field', '조건부 경로에서 하나의 속도장으로'],
-      points: [
-        ['Pair independent Gaussian noise ε with a target sample Y. The straight path for that pair has velocity Y−ε.', '독립인 가우시안 잡음 ε와 목표 표본 Y를 한 쌍으로 잡는다. 이 쌍을 잇는 직선의 속도는 Y−ε다.'],
-        ['At a given position and time, posterior weights tell us how much each possible direction contributes. The average gives the marginal velocity.', '같은 위치와 시각을 지날 수 있는 쌍이 여러 개라면, 각 방향을 사후 확률로 가중 평균해 주변 속도를 구한다.'],
-        ['The continuity equation links the mean velocity to density change. Starting from the same law, the smooth ODE and the conditional paths share that density evolution.', '연속 방정식은 평균 속도와 밀도의 변화를 연결한다. 같은 초기 분포에서 출발하면, 이 모형의 매끄러운 ODE와 조건부 경로는 같은 밀도 변화를 만든다.']
-      ],
-      equations: ['Xₜ = (1−t)ε + tY', 'vₜ(x) = E[Y−ε | Xₜ = x] = x/t + ((1−t)/t)sₜ(x)', '∂ₜpₜ + ∇·(pₜvₜ) = 0'],
-      note: ['This Gaussian interpolation yields the score identity above. Faint arrows are weighted representatives of the conditional velocity; their mean matches the analytic score field.', '위 score 항등식은 이 가우시안 보간에서 성립한다. 옅은 화살표는 조건부 속도를 대표하는 가중 표본이며, 그 평균은 score로 계산한 속도와 일치한다.']
-    },
-    {
-      id: 'assignment', lecture: ['Lecture 8', '8강'],
-      title: ['Matching outputs and matching assignments', '출력 분포 맞추기와 입력별 대응 맞추기'],
-      points: [
-        ['Reassign the existing ODE endpoints among the same starting samples. The output point set stays identical.', '기존 ODE 끝점을 같은 출발점들 사이에서 재배정한다. 끝점의 위치와 개수는 그대로다.'],
-        ['The highlighted segment shows the assignment for one input. Paired error measures how much the new endpoint differs from the original.', '강조한 선분은 선택한 입력과 끝점의 대응이다. 대응 오차는 재배정한 끝점이 원래 끝점과 얼마나 다른지 나타낸다.']
-      ],
-      equations: ['μ̂ = (1/n) ∑ᵢ δ(yᵢ) = (1/n) ∑ᵢ δ(yπ(i))', 'RMSE = √[(1/n) ∑ᵢ ‖yᵢ − yπ(i)‖²]'],
-      note: ['Segments show endpoint assignments. This finite example illustrates the objectives of distillation.', '선분은 시작점과 끝점의 배정을 나타낸다. 이 유한 표본 예시는 증류에서 두 목표가 어떻게 다른지 보여준다.']
-    },
-    {
-      id: 'map', lecture: ['Lectures 7 & 9', '7·9강'],
-      title: ['From instantaneous velocity to finite-time motion', '순간 속도에서 유한 시간의 이동으로'],
-      points: [
-        ['A velocity field gives the current direction and rate of motion. A flow map gives the position reached at a specified future time.', '속도장은 지금 움직이는 방향과 크기를 준다. 흐름 사상은 정해진 미래 시각에 도달하는 위치를 준다.'],
-        ['For the exact ODE, going through u gives the same endpoint as going straight from s to t. The two numerical approximations use the same total number of field evaluations.', '정확한 ODE에서는 중간 시각 u를 거쳐도 s에서 t까지 한 번에 보낸 것과 끝점이 같다. 화면의 두 수치 근사는 같은 횟수만큼 속도장을 평가한다.'],
-        ['Lecture 9 uses consistency across intervals to motivate learning finite-time transitions directly.', '9강은 구간 사이의 이 일관성을 이용해 유한 시간의 이동을 직접 학습하는 방법으로 이어진다.']
-      ],
-      equations: ['Φₛ→ₜ(x) = x + ∫ₛᵗ vᵣ(Φₛ→ᵣ(x)) dr', 'Φᵤ→ₜ(Φₛ→ᵤ(x)) = Φₛ→ₜ(x),    s ≤ u ≤ t'],
-      note: ['A nonzero endpoint gap comes from Heun discretization. The split route distributes the budget between the two intervals.', '끝점 사이에 차이가 생기면 Heun 이산화에서 온다. 두 구간으로 나눈 경로는 전체 계산 예산을 두 구간에 나눠 쓴다.']
-    },
-    {
-      id: 'dye', lecture: ['Synthesis', '종합'],
-      title: ['A drop of dye and a hidden rotation', '물감 한 방울과 농도에 드러나지 않는 회전'],
-      points: [
-        ['A radially symmetric dye drop spreads. Add rigid rotation and the concentration at each location is unchanged, even as transport trajectories bend.', '원형 대칭인 물감이 퍼진다. 강체 회전을 더해도 위치마다 농도는 그대로지만, 수송 궤적은 휘어진다.'],
-        ['The two views share the same analytic concentration field. The marked trajectory follows the deterministic transport map representing that density.', '두 그림의 농도장은 같은 해석식으로 계산한다. 표시한 궤적은 그 농도 변화를 나타내는 결정론적 수송 사상을 따른다.'],
-        ['The rotation arrow is tangent to the dashed concentration contour. Its added probability flux has zero divergence, so the density evolution stays the same.', '회전 화살표는 점선으로 표시한 등농도선에 접한다. 회전이 더한 확률 흐름의 발산이 0이므로 밀도 변화는 같다.']
-      ],
-      equations: ['q(t) = q₀ + 2Dt,    pₜ(x) = exp[−‖x‖²/(2q(t))] / (2πq(t))', 'vₜ(x) = (D/q(t))x,    w(x) = ω(−x₂, x₁)', '∇·(pₜw) = ∇pₜ·w + pₜ∇·w = 0', 'Φₛ→ₜ(x) = √(q(t)/q(s)) Rω(t−s) x'],
-      note: ['Idealized two-dimensional diffusion on an unbounded plane. The plotted trajectories are deterministic transport paths for the diffusion density.', '경계가 없는 평면의 이상화된 2차원 확산이다. 반지름 방향 궤적은 확산을 나타내는 수송 ODE의 경로이며 실제 물감 분자의 브라운 경로와 구분된다.']
-    }
-  ]
-};
+(function () {
+  const ko = document.documentElement.lang === 'ko';
+  const say = (en, kr) => ko ? kr : en;
+  const byId = id => document.getElementById(id);
+  const sections = [
+    ['exposure', 'Marginals and trajectories', '주변분포와 궤적'],
+    ['space-section', 'Time slices and geometry', '시간 단면과 궤적의 기하'],
+    ['geometry-section', 'Conditional velocity', '조건부 속도와 평균'],
+    ['approximation', 'Field and discretization errors', '속도장 오차와 이산화 오차'],
+    ['cost-section', 'Field evaluation budget', '함수 평가 예산'],
+    ['map-section', 'Output measure and assignment', '출력 측도와 입력별 대응'],
+    ['flow-map', 'Composition of flow maps', '흐름 사상의 합성'],
+    ['dye', 'Dye spreading and rotation', '물감 확산과 회전']
+  ];
+  const link = ([id, en, kr]) => `<a href="#${id}">${say(en, kr)}</a>`;
+  byId('contents').setAttribute('aria-label', say('Contents', '목차'));
+  byId('contents').innerHTML = sections.map(link).join('');
+  document.querySelector('.roadmap').innerHTML = [0, 2, 3, 5, 6, 7]
+    .map(i => `<li>${link(sections[i])}</li>`).join('');
+
+  function copy(key, en, kr) {
+    const node = document.querySelector(`[data-i18n="${key}"]`);
+    if (node) node.textContent = say(en, kr);
+  }
+
+  copy('title', 'From marginals to flow maps', '주변분포에서 흐름 사상까지');
+  copy('intro',
+    'A density describes where samples are concentrated at each time. The trajectory of one sample requires more information. Starting from that distinction, we construct a velocity field, track the cost of integrating it, and compare the resulting input–output maps.',
+    '밀도는 각 시각에 표본이 어디에 모여 있는지를 나타낸다. 표본 하나의 이동을 알려면 추가 정보가 필요하다. 이 차이에서 출발해 속도장을 구성하고, 이를 적분하는 계산 비용과 결과로 얻는 입력–출력 대응을 살펴본다.');
+  copy('modelnote',
+    'The main experiments use a Gaussian source and a smooth three-cluster target. The final example uses a separate radial diffusion model.',
+    '본 실험은 가우시안 출발 분포와 매끄러운 세 군집 목표 분포를 사용한다. 마지막 예에서는 반지름 방향으로 퍼지는 별도의 확산 모형을 사용한다.');
+  copy('referencesBody',
+    'Score SDE notes, pp. 70–74. Flow Matching and the unified perspective, pp. 46–47 and pp. 5–6, 16 respectively. Sampling and distillation notes, pp. 13 and 12. Learning Fast Generators from Scratch, “The General Flow Map and Consistency Trajectory Models”.',
+    'Score SDE 자료 70–74쪽. Flow Matching 자료 46–47쪽과 통합 관점 자료 5–6, 16쪽. 샘플링 자료 13쪽과 증류 자료 12쪽. 빠른 생성기 강의의 「The General Flow Map and Consistency Trajectory Models」 절.');
+
+  const bridge = (id, en, kr) => byId(id).insertAdjacentHTML('beforeend',
+    `<p class="math-reading transition">${say(en, kr)}</p>`);
+  bridge('space-section',
+    'The slice fixes a time and records positions. To construct a deterministic motion with the desired slices, the next experiment fixes a position as well and averages the possible directions there.',
+    '시간 단면은 시각을 고정해 표본의 위치를 모은 것이다. 원하는 단면들을 만드는 결정론적 움직임을 구하기 위해, 다음 실험에서는 위치도 하나 정하고 그곳에서 가능한 이동 방향을 평균한다.');
+  bridge('geometry-section',
+    'The conditional mean determines the reference field. The next comparison changes either that field or the grid used to integrate it, so the two sources of error can be distinguished.',
+    '조건부 평균으로 기준 속도장이 정해진다. 다음 비교에서는 속도장과 적분 격자 중 어느 것을 바꾸는지 구분해 각각의 오차를 살펴본다.');
+  bridge('cost-section',
+    'The solver returns one endpoint for every initial sample. The next comparison holds the endpoints fixed and changes only their assignment to inputs.',
+    '솔버를 돌리면 각 초기 표본에 끝점 하나가 대응된다. 다음 비교에서는 끝점 위치를 고정한 채 어느 입력에 어떤 끝점을 배정하는지만 바꾼다.');
+  bridge('map-section',
+    'A flow map records the assignment induced by the ODE over any time interval. This gives a way to ask whether two shorter transitions agree with one longer transition.',
+    '흐름 사상은 ODE가 주어진 시간 구간에서 만드는 입력과 도착점의 대응이다. 이를 이용해 짧은 구간 두 개를 이은 이동이 긴 구간 하나의 이동과 일치하는지 비교할 수 있다.');
+
+  function equation(key, formula) {
+    return `<div class="equation"><math display="block"><mrow data-term="${key}">${formula}</mrow></math></div>`;
+  }
+
+  function figure(id, title, viewBox) {
+    return `<article><h3>${title}</h3><svg id="${id}" viewBox="${viewBox}" role="img" aria-label="${title}"></svg></article>`;
+  }
+
+  function range(id, label, min, max, step, value) {
+    return `<label for="${id}">${label}<output for="${id}" id="${id}-value"></output>
+      <input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
+  }
+
+  const heading = (i, description) => `<div class="section-heading"><span class="number">${i + 1}.</span>
+    <div><h2>${say(sections[i][1], sections[i][2])}</h2><p>${description}</p></div></div>`;
+
+  byId('cost-section').querySelector('.section-heading').insertAdjacentHTML('afterend',
+    equation('budget-cost', '<msub><mi>N</mi><mi>Euler</mi></msub><mo>=</mo><mi>B</mi><mo>,</mo><mspace width="1em"/><msub><mi>N</mi><mi>Heun</mi></msub><mo>=</mo><mi>B</mi><mo>/</mo><mn>2</mn>'));
+  byId('map-section').querySelector('.section-heading').insertAdjacentHTML('afterend',
+    equation('permutation', '<mfrac><mn>1</mn><mi>n</mi></mfrac><mo>∑</mo><msub><mi>δ</mi><msub><mi>y</mi><mi>i</mi></msub></msub><mo>=</mo><mfrac><mn>1</mn><mi>n</mi></mfrac><mo>∑</mo><msub><mi>δ</mi><msub><mi>y</mi><mrow><mi>π</mi><mo>(</mo><mi>i</mi><mo>)</mo></mrow></msub></msub>'));
+
+  byId('extensions').innerHTML = `
+  <section id="flow-map">
+    ${heading(6, say(
+      'A velocity field specifies the derivative at the current position. A flow map specifies the position reached after a finite interval.',
+      '속도장은 현재 위치에서의 미분값을 준다. 흐름 사상은 유한한 시간 구간을 지난 뒤 도달할 위치를 준다.'))}
+    <ul class="analysis-points">
+      <li>${say('Fix the initial sample and integrate from s to t. For the split route, the endpoint at u becomes the initial condition of the second interval.', '같은 표본에서 출발해 s에서 t까지 적분한다. 구간을 나눌 때는 u에서 구한 위치를 두 번째 구간의 초기값으로 사용한다.')}</li>
+      <li>${say('The exact ODE has a unique trajectory, so the two routes coincide. The plotted Heun approximations can differ because the grids differ under the same evaluation budget.', '정확한 ODE의 해는 유일하므로 두 경로는 일치한다. 그림 속 Heun 근사에서는 같은 평가 예산을 서로 다른 격자에 배분하므로 차이가 생길 수 있다.')}</li>
+    </ul>
+    <div class="equations">
+      ${equation('integral','<msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>x</mi><mo>+</mo><msubsup><mo>∫</mo><mi>s</mi><mi>t</mi></msubsup><msub><mi>v</mi><mi>r</mi></msub><mo>(</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>r</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>𝑑</mo><mi>r</mi>')}
+      ${equation('join','<msub><mi>Φ</mi><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>=</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo>')}
+    </div>
+    <div class="controls">${range('split',say('Intermediate time u','중간 시각 u'),.08,.92,.01,.46)}
+      <label for="budget">${say('Field evaluations (NFE)','속도장 평가 횟수 (NFE)')}
+      <select id="budget"><option>8</option><option selected>32</option><option>128</option><option>512</option></select></label>
+    </div>
+    ${figure('map-plot',say('Direct and split trajectories · height is time','한 구간과 두 구간의 궤적 · 높이는 시간'),'0 0 700 385')}
+    <p class="caption"><span class="blue">${say('Direct · s → t','한 구간 · s → t')}</span> &nbsp; <span class="red">${say('Split · s → u → t (dashed)','두 구간 · s → u → t (점선)')}</span></p>
+    <p class="readout" id="map-result" data-term="evaluations"></p>
+    <p class="math-reading transition">${say('Learning a finite-time map moves part of the integration cost into training. Its composition law links predictions over different intervals. The final example admits an explicit map, so the relation between density, velocity, and endpoint can be computed directly.', '유한 시간의 사상을 학습하면 추론에 필요한 적분 계산 일부를 학습 단계로 옮길 수 있다. 합성 법칙은 서로 다른 시간 구간에 대한 예측을 연결한다. 마지막 예에서는 사상을 닫힌 형태로 구할 수 있어 밀도, 속도, 끝점 사이의 관계를 직접 계산한다.')}</p>
+  </section>
+  <section id="dye">
+    ${heading(7, say('An initially radial dye concentration spreads on a plane. Add rigid rotation around its center and compare the concentration and a marked transport trajectory.', '원형 대칭인 물감이 평면 위에서 퍼진다. 중심을 기준으로 강체 회전을 더해 농도와 표시한 수송 궤적을 비교한다.'))}
+    <ul class="analysis-points">
+      <li>${say('Concentration follows a Gaussian with increasing variance. The radial transport velocity represents the same density evolution as diffusion.', '농도는 분산이 증가하는 가우시안 분포를 따른다. 반지름 방향 수송 속도는 확산과 같은 밀도 변화를 나타낸다.')}</li>
+      <li>${say('Rotation is tangent to the dashed concentration contour and has zero divergence. The added concentration flux therefore has zero divergence as well.', '회전은 점선 등농도선에 접하며 회전 속도장의 발산은 0이다. 따라서 회전이 더한 농도 흐름의 발산도 0이 된다.')}</li>
+      <li>${say('The flow map scales the radius and rotates the angle. The two motions share a concentration at every time and can send the marked initial point to different endpoints.', '흐름 사상은 반지름을 늘리고 각도를 회전시킨다. 두 움직임은 매 시각 같은 농도를 만들면서도 같은 출발점을 서로 다른 끝점으로 보낼 수 있다.')}</li>
+    </ul>
+    <div class="equations">
+      ${equation('variance','<mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><msub><mi>q</mi><mn>0</mn></msub><mo>+</mo><mn>2</mn><mi>D</mi><mi>t</mi>')}
+      ${equation('density','<msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>exp</mi><mo>(</mo><mo>−</mo><msup><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mn>2</mn></msup><mo>/</mo><mrow><mn>2</mn><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mo>)</mo></mrow><mrow><mn>2</mn><mi>π</mi><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac>')}
+      ${equation('rotation','<msub><mi>v</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mi>D</mi><mrow><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac><mi>x</mi><mspace width="1em"/><mi>w</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>ω</mi><mo>(</mo><mo>−</mo><msub><mi>x</mi><mn>2</mn></msub><mo>,</mo><msub><mi>x</mi><mn>1</mn></msub><mo>)</mo>')}
+      ${equation('flux','<mo>∇</mo><mo>·</mo><mo>(</mo><msub><mi>p</mi><mi>t</mi></msub><mi>w</mi><mo>)</mo><mo>=</mo><mo>∇</mo><msub><mi>p</mi><mi>t</mi></msub><mo>·</mo><mi>w</mi><mo>+</mo><msub><mi>p</mi><mi>t</mi></msub><mo>∇</mo><mo>·</mo><mi>w</mi><mo>=</mo><mn>0</mn>')}
+      ${equation('angle','<msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><msqrt><mfrac><mrow><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mrow><mi>q</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow></mfrac></msqrt><msub><mi>R</mi><mrow><mi>ω</mi><mo>(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo>)</mo></mrow></msub><mi>x</mi>')}
+    </div>
+    <div class="controls">
+      ${range('dye-time',say('Time','시각'),0,1,.005,.7)}
+      ${range('omega',say('Angular speed','각속도'),-8,8,.1,4)}
+    </div>
+    <div class="paired">
+      ${figure('radial',say('Radial spreading','반지름 방향 확산'),'0 0 420 310')}
+      ${figure('swirl',say('Spreading with rotation','회전을 더한 확산'),'0 0 420 310')}
+    </div>
+    ${figure('dye-traces',say('Transport trajectories · height is time','수송 궤적 · 높이는 시간'),'0 0 700 385')}
+    <p id="dye-result" class="readout"></p>
+    <p class="caption">${say('The plotted lines follow deterministic transport of the analytic concentration on an unbounded plane.', '선은 경계가 없는 평면에서 해석적 농도를 옮기는 결정론적 수송 경로를 나타낸다.')}</p>
+  </section>`;
+})();

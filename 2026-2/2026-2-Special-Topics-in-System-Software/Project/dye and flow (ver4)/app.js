@@ -1,97 +1,20 @@
 'use strict';
 
+(function () {
 const M = LightMath;
 const G = LightGeometry3D;
 const A = LightAdvanced;
 const E = FlowExperiments;
-const C = FlowCopy;
 const ko = document.documentElement.lang === 'ko';
-const tr = pair => pair[ko ? 1 : 0];
 const say = (en, kr) => ko ? kr : en;
 const byId = id => document.getElementById(id);
-const blue = '#357b9e';
-const red = '#aa4958';
-const ink = '#203542';
-const bound = 3.8;
-
-function slider(id, label, min, max, step, value) {
-  return `<label for="${id}"><span>${tr(label)}</span><output id="${id}-value" for="${id}"></output>
-    <input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}"></label>`;
-}
-
-function plot(id, title, box = '0 0 420 310') {
-  return `<figure><figcaption>${title}</figcaption><svg id="${id}" role="img" aria-label="${title}" viewBox="${box}"></svg></figure>`;
-}
-
-const controls = {
-  marginals: `<div class="controls">${slider('time', C.time, .05, .95, .001, .58)}
-    ${slider('sample', C.sample, 1, 192, 1, 1)}${slider('yaw', C.yaw, -180, 180, 1, 35)}</div>
-    <div class="pair">${plot('sde', say('Reverse SDE · height is time', '역 SDE · 높이는 시간'), '0 0 460 390')}
-    ${plot('ode', say('Probability flow ODE · height is time', '확률 흐름 ODE · 높이는 시간'), '0 0 460 390')}</div>
-    <details id="surface-details"><summary>${tr(C.surface)}</summary>
-    ${plot('surface', tr(C.surface), '0 0 900 360')}</details><p class="readout" id="slice-result"></p>`,
-  field: `<div class="controls">${slider('field-time', C.time, .05, .95, .001, .58)}
-    ${slider('probe-x', ['Observation x', '관측점 x'], -1.5, 1.5, .01, .6)}
-    ${slider('probe-y', ['Observation y', '관측점 y'], -1.5, 1.5, .01, .4)}</div>
-    <div class="pair">${plot('position', tr(C.probe))}${plot('directions', tr(C.directions))}</div>
-    <p class="legend"><span class="blue">${say('Conditional mean', '조건부 평균')}</span>
-    <span class="red">${say('Score identity (dashed)', 'Score 항등식 (점선)')}</span></p>
-    <p class="readout" id="field-result"></p>`,
-  assignment: `<div class="controls">${slider('shift', C.reassign, 0, 191, 1, 41)}</div>
-    <div class="pair">${plot('original', tr(C.original))}${plot('shifted', tr(C.shifted))}</div>
-    <p class="readout" id="assignment-result"></p>`,
-  map: `<div class="controls">${slider('split', C.split, .08, .92, .01, .46)}
-    <label for="budget"><span>${tr(C.budget)}</span><select id="budget">
-      <option>8</option><option selected>32</option><option>128</option><option>512</option>
-    </select></label></div>
-    ${plot('map-plot', tr(C.mapPlot), '0 0 700 385')}
-    <p class="legend"><span class="blue">${say('Direct · s → t', '한 구간 · s → t')}</span>
-    <span class="red">${say('Split · s → u → t', '두 구간 · s → u → t')}</span></p>
-    <p class="readout" id="map-result"></p>`,
-  dye: `<div class="controls">${slider('dye-time', C.time, 0, 1, .005, .7)}
-    ${slider('omega', C.rotation, -8, 8, .1, 4)}</div>
-    <div class="pair">${plot('radial', tr(C.diffusion))}${plot('swirl', tr(C.swirl))}</div>
-    ${plot('dye-traces', say('Transport trajectories · height is time', '수송 궤적 · 높이는 시간'), '0 0 700 385')}
-    <p class="readout" id="dye-result"></p>`
-};
-
-document.title = tr(C.title);
-const other = ko ? '../English%20ver/' : '../Korean%20ver/';
-byId('page').innerHTML = `
-  <a class="skip" href="#main">${say('Skip to content', '본문으로 건너뛰기')}</a>
-  <header><div class="shell top"><a href="../" class="brand">Dye &amp; Flow</a>
-    <a class="language" href="${other}" lang="${ko ? 'en' : 'ko'}">${say('한국어', 'English')}</a></div></header>
-  <div class="shell layout">
-    <aside><nav aria-label="${say('Contents', '목차')}"><strong>${say('Contents', '목차')}</strong>
-      ${C.sections.map((section, i) => `<a href="#${section.id}"><span>0${i + 1}</span>${tr(section.title)}</a>`).join('')}
-    </nav></aside>
-    <main id="main">
-      <div class="hero"><h1>${tr(C.title)}</h1><p>${tr(C.intro)}</p></div>
-      ${C.sections.map((section, i) => `<section id="${section.id}" aria-labelledby="${section.id}-title">
-        <div class="section-number">0${i + 1} <span>${tr(section.lecture)}</span></div>
-        <h2 id="${section.id}-title">${tr(section.title)}</h2>
-        <ul>${section.points.map(point => `<li>${tr(point)}</li>`).join('')}</ul>
-        <div class="equations" tabindex="0" aria-label="${say('Equations', '수식')}">${section.equations.map(eq => `<div>${eq}</div>`).join('')}</div>
-        <div class="lab">${controls[section.id]}</div>
-        <p class="note">${tr(section.note)}</p>
-      </section>`).join('')}
-    </main>
-  </div>`;
-
-const values = {};
-for (const input of document.querySelectorAll('input, select')) {
-  values[input.id] = Number(input.value);
-}
-const data = M.dataset(192, 17);
-const paths = {
-  sde: M.solve(data, { kind: 'sde', steps: 512 }),
-  ode: M.solve(data, { kind: 'ode', steps: 512 })
-};
-const ends = paths.ode.map(path => path.at(-1));
+const blue = '#3e7496';
+const red = '#ae4c54';
+const ink = '#24303a';
+const bound = 2.7;
 const fmt = (x, digits = 3) => x.toFixed(digits);
-const pointText = point => '(' + point.map(x => fmt(x)).join(', ') + ')';
-const selected = () => values.sample - 1;
 const num = x => Number(x.toFixed(2));
+const values = {};
 
 function polyline(points, project, color, width = 2, dash = '') {
   const d = points.map((point, i) => {
@@ -132,58 +55,9 @@ function plane(limit) {
   return { project, axes };
 }
 
-function drawMarginals() {
-  const frame = M.frame(paths.sde, values.time);
-  const lines = G.contours(M.density, frame.time, bound, 32);
-  for (const [kind, color] of [['sde', blue], ['ode', red]]) {
-    byId(kind).innerHTML = G.spacetime({
-      paths: paths[kind], frame: M.frame(paths[kind], values.time), count: 20,
-      contourLines: lines, bound, yaw: values.yaw, selected: selected(), color
-    });
-  }
-  if (byId('surface-details').open) {
-    byId('surface').innerHTML = G.surface({ density: M.density, t: frame.time, yaw: values.yaw, n: 32 });
-  }
-  byId('slice-result').textContent = `t = ${fmt(frame.time)} · ${say('sample', '선택 표본')} #${values.sample} · n = ${data.starts.length}`;
-}
-
-function drawField() {
-  const x = [values['probe-x'], values['probe-y']];
-  const t = values['field-time'];
-  const { candidates, mean } = M.conditional(x, t);
-  const scoreVelocity = M.velocity(x, t);
-  const position = plane(2.2);
-  byId('position').innerHTML = position.axes
-    + G.contours(M.density, t, 2.2, 32).map(line => polyline(line, position.project, '#8ca6b5', 1.2)).join('')
-    + dot(x, position.project, ink, 5) + label(x, position.project, 'xₜ');
-  const limit = Math.max(1, ...candidates.flatMap(c => c.u.map(Math.abs))) * 1.16;
-  const velocity = plane(limit);
-  byId('directions').innerHTML = velocity.axes
-    + candidates.map(c => arrow([0, 0], c.u, velocity.project,
-      `rgba(65, 88, 104, ${0.12 + 4.6 * c.weight})`, 1)).join('')
-    + arrow([0, 0], mean, velocity.project, blue, 5)
-    + arrow([0, 0], scoreVelocity, velocity.project, red, 1.8, '3 4');
-  const gap = Math.hypot(...mean.map((v, i) => v - scoreVelocity[i]));
-  byId('field-result').textContent = `vₜ(x) = ${pointText(mean)} · ${say('difference between calculations', '두 계산의 차이')} ${gap.toExponential(2)}`;
-}
-
-function drawAssignment() {
-  const shifted = A.permute(ends, values.shift);
-  const { axes, project } = plane(bound);
-  const cloud = ends.map(p => dot(p, project, '#7baec1', 2.3)).join('');
-  for (const [id, points] of [['original', ends], ['shifted', shifted]]) {
-    const start = data.starts[selected()];
-    const end = points[selected()];
-    byId(id).innerHTML = axes + cloud + arrow(start, end, project, id === 'original' ? blue : red)
-      + dot(start, project, ink, 4) + label(start, project, 'x')
-      + dot(end, project, red, 4) + label(end, project, 'y');
-  }
-  byId('assignment-result').textContent = `${say('Same output point set', '같은 출력 점 집합')} · #${values.sample} · RMSE = ${fmt(A.rmse(ends, shifted), 4)}`;
-}
-
 function timePlot(limit) {
   const height = limit * 2;
-  const project = G.camera({ bound: limit, height, width: 700, pixels: 385, yaw: values.yaw });
+  const project = G.camera({ bound: limit, height, width: 700, pixels: 385, yaw: Number(byId('camera-yaw').value) });
   const corners = [[-limit, -limit], [limit, -limit], [limit, limit], [-limit, limit]];
   const planeAt = z => [...corners, corners[0]].map(([x, y]) => [x, y, z]);
   const axes = polyline(planeAt(0), project, '#9eafb8', 1)
@@ -195,12 +69,14 @@ function timePlot(limit) {
 }
 
 function drawMap() {
+  const start = LightLab.selectedStart();
+  if (!start) return;
   const s = M.T0;
   const t = M.T1;
   const u = values.split;
   const budget = values.budget;
   const { direct, first, second, firstBudget } =
-    E.compareMaps(data.starts[selected()], s, u, t, budget, M.velocity, A.integrate);
+    E.compareMaps(start, s, u, t, budget, M.velocity, A.integrate);
   const { axes, project, height, planeAt } = timePlot(bound);
   const z = time => height * (time - s) / (t - s);
   const timed = (path, from, to) => path.map((p, i) => [...p, z(from + i * (to - from) / (path.length - 1))]);
@@ -214,7 +90,7 @@ function drawMap() {
     + label(first3.at(-1), project, 'u') + dot(direct3.at(-1), project, blue, 4)
     + dot(second3.at(-1), project, red, 2.5) + label(second3.at(-1), project, 't');
   const gap = Math.hypot(...direct.at(-1).map((q, i) => q - second.at(-1)[i]));
-  byId('map-result').textContent = `#${values.sample} · ${say('endpoint gap', '끝점 차이')} = ${gap.toExponential(2)} · NFE ${budget} = ${firstBudget} + ${budget - firstBudget}`;
+  byId('map-result').textContent = `#${byId('particle').value} · ${say('endpoint gap', '끝점 차이')} = ${gap.toExponential(2)} · NFE ${budget} = ${firstBudget} + ${budget - firstBudget}`;
 }
 
 function drawDye() {
@@ -260,48 +136,161 @@ function drawDye() {
   byId('dye-result').textContent = `${say('Concentration difference', '농도 차이')} = 0 · ${say('tracer separation', '추적점 사이 거리')} = ${fmt(gap)}`;
 }
 
-const redraw = {
-  time: [drawMarginals], sample: [drawMarginals, drawAssignment, drawMap],
-  yaw: [drawMarginals, drawMap, drawDye], 'field-time': [drawField],
-  'probe-x': [drawField], 'probe-y': [drawField], shift: [drawAssignment],
-  split: [drawMap], budget: [drawMap], 'dye-time': [drawDye], omega: [drawDye]
-};
 
-const pending = new Set();
-let redrawFrame;
-function schedule(callbacks) {
-  callbacks.forEach(callback => pending.add(callback));
-  if (redrawFrame) return;
-  redrawFrame = requestAnimationFrame(() => {
-    redrawFrame = null;
-    for (const callback of pending) callback();
-    pending.clear();
+function emphasizeSection(control, keys) {
+  const section = control.closest('section');
+  section.querySelectorAll('[data-term]').forEach(node => {
+    node.classList.toggle('active', keys.includes(node.dataset.term));
   });
 }
 
-for (const [id, callbacks] of Object.entries(redraw)) {
-  const input = byId(id);
-  const output = byId(id + '-value');
+for (const [id, draw, terms] of [
+  ['split', drawMap, ['join']],
+  ['budget', drawMap, ['integral', 'evaluations']],
+  ['dye-time', drawDye, ['variance', 'density']],
+  ['omega', drawDye, ['rotation', 'flux', 'angle']]
+]) {
+  const control = byId(id);
   const update = () => {
-    values[id] = Number(input.value);
-    if (output) output.value = input.value;
+    values[id] = Number(control.value);
+    const output = byId(id + '-value');
+    if (output) output.value = control.value;
   };
-  input.addEventListener('input', () => { update(); schedule(callbacks); });
   update();
+  for (const event of ['input', 'focus']) {
+    control.addEventListener(event, () => {
+      update();
+      draw();
+      emphasizeSection(control, terms);
+    });
+  }
 }
-byId('surface-details').addEventListener('toggle', () => schedule([drawMarginals]));
 
-const links = [...document.querySelectorAll('nav a')];
-const sections = C.sections.map(({ id }) => byId(id));
-function updateIndex() {
-  let active = 0;
-  sections.forEach((section, i) => {
-    if (section.getBoundingClientRect().top < 170) active = i;
-  });
-  links.forEach((link, i) => {
-    if (i === active) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
-  });
+const refreshMap = () => requestAnimationFrame(drawMap);
+for (const id of ['particle', 'space-particle', 'sde', 'ode']) {
+  byId(id).addEventListener('input', refreshMap);
+  byId(id).addEventListener('click', refreshMap);
 }
-window.addEventListener('scroll', () => schedule([updateIndex]), { passive: true });
-schedule([drawMarginals, drawField, drawAssignment, drawMap, drawDye, updateIndex]);
+new MutationObserver(() => {
+  if (!byId('resample').disabled) drawMap();
+}).observe(byId('resample'), { attributes: true, attributeFilter: ['disabled'] });
+byId('nfe-budget').addEventListener('change', e => emphasizeSection(e.currentTarget, ['budget-cost']));
+byId('map-shift').addEventListener('input', e => emphasizeSection(e.currentTarget, ['permutation']));
+byId('camera-yaw').addEventListener('input', () => { drawMap(); drawDye(); });
+byId('camera-reset').addEventListener('click', () => { drawMap(); drawDye(); });
+new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting) drawMap();
+}).observe(byId('flow-map'));
+const ready = new MutationObserver(() => {
+  if (!LightLab.ready) return;
+  drawMap();
+  ready.disconnect();
+});
+ready.observe(byId('top'), { attributes: true, attributeFilter: ['aria-busy'] });
+drawDye();
+
+const demos = [
+  ['exposure', ['time', 'particle', 'play', 'resample'], p => ({ particle: 1, time: .05 + .9 * p })],
+  ['space-section', ['space-time', 'space-particle', 'camera-yaw', 'camera-tilt', 'space-count', 'camera-reset'],
+    p => ({ 'space-time': .12 + .80 * p, 'camera-yaw': Math.round(25 + 48 * p) })],
+  ['geometry-section', ['probe-x', 'probe-y', 'geo-time'],
+    p => ({ 'geo-time': .22 + .57 * p, 'probe-x': -.8 + 1.6 * p, 'probe-y': .55 * Math.sin(Math.PI * p) })],
+  ['approximation', ['bias', 'window', 'steps', 'reset', 'error-time'],
+    p => ({ bias: p < .5 ? .45 : 0, steps: p < .5 ? 512 : 32, 'error-time': .12 + .78 * p })],
+  ['cost-section', ['nfe-budget', 'solver-time'],
+    p => ({ 'nfe-budget': p < .33 ? 8 : p < .66 ? 32 : 128, 'solver-time': .4 + .55 * p })],
+  ['map-section', ['map-shift'], p => ({ 'map-shift': p < .25 ? 0 : Math.round(125 * p) })],
+  ['flow-map', ['split', 'budget'], p => ({ split: .15 + .69 * p, budget: p < .45 ? 8 : 128 })],
+  ['dye', ['dye-time', 'omega'], p => ({ 'dye-time': p, omega: 4 + 2 * p })]
+];
+
+function setControl(id, value) {
+  const control = byId(id);
+  const previous = control.value;
+  control.value = value;
+  if (control.value === previous) return;
+  const event = ['nfe-budget', 'steps'].includes(id) ? 'change' : 'input';
+  control.dispatchEvent(new Event(event, { bubbles: true }));
+}
+
+let playingDemo;
+function stopDemo() {
+  if (!playingDemo) return;
+  cancelAnimationFrame(playingDemo.frame);
+  playingDemo.button.textContent = say('Play demonstration', '실험 재생');
+  playingDemo.button.setAttribute('aria-pressed', 'false');
+  playingDemo = null;
+}
+
+for (const [id, controls, sampleAt] of demos) {
+  const section = byId(id);
+  const settings = document.createElement('details');
+  settings.className = 'demo-settings';
+  settings.innerHTML = `<summary>${say('Individual controls', '세부 조절')}</summary><div class="controls"></div>`;
+  const group = settings.lastElementChild;
+  const nodes = controls.map(name => {
+    const control = byId(name);
+    return control.closest('label') || control;
+  });
+  const first = nodes[0].closest('.controls') || nodes[0];
+  const bar = document.createElement('div');
+  bar.className = 'demo-bar';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = say('Play demonstration', '실험 재생');
+  button.setAttribute('aria-pressed', 'false');
+  bar.append(button);
+  first.before(bar);
+  section.append(settings);
+  for (const node of nodes) group.append(node);
+  for (const empty of section.querySelectorAll('.controls:empty')) empty.remove();
+
+  settings.addEventListener('toggle', () => {
+    if (settings.open && playingDemo?.button === button) stopDemo();
+  });
+  button.addEventListener('click', () => {
+    if (!LightLab.ready) return;
+    const wasPlaying = playingDemo?.button === button;
+    stopDemo();
+    if (wasPlaying) return;
+    if (byId('play').getAttribute('aria-pressed') === 'true') byId('play').click();
+    button.textContent = say('Pause demonstration', '실험 멈춤');
+    button.setAttribute('aria-pressed', 'true');
+    playingDemo = { button };
+    let start;
+    let last = -Infinity;
+    function tick(now) {
+      start ??= now;
+      const progress = Math.min(1, (now - start) / 7400);
+      if (now - last >= 240 || progress === 1) {
+        for (const [control, value] of Object.entries(sampleAt(progress))) setControl(control, value);
+        if (id === 'flow-map') emphasizeSection(button, ['join', 'integral', 'evaluations']);
+        if (id === 'dye') emphasizeSection(button, ['variance', 'density', 'rotation', 'flux', 'angle']);
+        last = now;
+      }
+      if (progress < 1) playingDemo.frame = requestAnimationFrame(tick);
+      else stopDemo();
+    }
+    playingDemo.frame = requestAnimationFrame(tick);
+  });
+  new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting && playingDemo?.button === button) stopDemo();
+  }).observe(section);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopDemo();
+});
+
+const links = [...byId('contents').querySelectorAll('a')];
+function updateIndex() {
+  let active = links[0];
+  for (const link of links) {
+    if (document.querySelector(link.hash).getBoundingClientRect().top < 135) active = link;
+    link.removeAttribute('aria-current');
+  }
+  active.setAttribute('aria-current', 'location');
+}
+window.addEventListener('scroll', updateIndex, { passive: true });
+updateIndex();
+})();

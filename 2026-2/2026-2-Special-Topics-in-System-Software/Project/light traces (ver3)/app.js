@@ -2,13 +2,14 @@
 'use strict';
 const M=LightMath,$=id=>document.getElementById(id),BLUE='#73b9df',RED='#ae4c54',INK='#344652',GREY='#84919c';
 const korean=document.documentElement.lang==='ko',say=(en,ko)=>korean?ko:en;
+const storageKey=document.currentScript.dataset.storageKey||'light-ver3';
 let state={time:.6,particle:0,px:.6,py:.4,bias:0,steps:512,window:'all',seed:17,cameraYaw:35,cameraTilt:25,spaceCount:24};
-try{const saved=JSON.parse(sessionStorage.getItem('light-ver3')||'null');if(saved){for(const key of Object.keys(state))if(typeof saved[key]===typeof state[key])state[key]=saved[key];}}catch{}
+try{const saved=JSON.parse(sessionStorage.getItem(storageKey)||'null');if(saved){for(const key of Object.keys(state))if(typeof saved[key]===typeof state[key])state[key]=saved[key];}}catch{}
 state.time=Math.max(.05,Math.min(.95,state.time));state.particle=Math.max(0,Math.min(383,Math.round(state.particle)));state.px=Math.max(-1.5,Math.min(1.5,state.px));state.py=Math.max(-1.5,Math.min(1.5,state.py));state.bias=Math.max(-.8,Math.min(.8,state.bias));if(![32,128,512,1024].includes(state.steps))state.steps=512;if(!['all','early','late'].includes(state.window))state.window='all';
 state.cameraYaw=Math.max(-180,Math.min(180,state.cameraYaw));state.cameraTilt=Math.max(10,Math.min(65,state.cameraTilt));if(![12,24,48].includes(state.spaceCount))state.spaceCount=24;
 let spaceBounds=3.5,spaceVisible=false;
 let data,base,reference,errorResult,worker,job=0,playing=false,last=0,highlightTimer,geometryMap,frameMaps={},errorTimer,errorPlot=null,errorPending=true,errorConfig=null,cacheHit=false;
-const save=()=>{try{sessionStorage.setItem('light-ver3',JSON.stringify(state));}catch{}};
+const save=()=>{try{sessionStorage.setItem(storageKey,JSON.stringify(state));}catch{}};
 function emphasize(scope,keys){
  document.querySelectorAll('[data-term]').forEach(e=>e.classList.toggle('active',scope.contains(e)&&keys.includes(e.dataset.term)));
  clearTimeout(highlightTimer);highlightTimer=setTimeout(()=>document.querySelectorAll('.active[data-term]').forEach(e=>e.classList.remove('active')),1600);
@@ -75,7 +76,7 @@ let costCache=null;
 function buildCost(){
  const nfe=Number($('nfe-budget').value)||32,starts=data.starts;
  if(costCache&&costCache.nfe===nfe&&costCache.seed===state.seed)return;
- const ref=LightAdvanced.integrate(starts,{nfe:4096,method:'heun',velocity:M.velocity});
+ const ref=costCache?.seed===state.seed?costCache.ref:LightAdvanced.integrate(starts,{nfe:4096,method:'heun',velocity:M.velocity});
  const result={};for(const method of ['euler','heun'])result[method]=LightAdvanced.integrate(starts,{nfe,method,velocity:M.velocity});
  costCache={nfe,seed:state.seed,ref,result};
 }
@@ -115,7 +116,7 @@ function accept({id,result,config,cached}){
  $('status').textContent=say('Shared initial samples and noise · ','초기 표본과 난수 공유 · ')+config.steps+say(' steps · bias : ','스텝 · 편향 : ')+Number(config.bias).toFixed(2);
  $('step-readout').textContent=say('Steps','스텝 수')+' : '+config.steps+' · Δs, h : '+((M.T1-M.T0)/config.steps).toFixed(6);
 }
-try{worker=new Worker('../worker.js');worker.onmessage=e=>accept(e.data);worker.onerror=()=>{worker.terminate();worker=null;calculate();};}catch{worker=null;}
+try{worker=new Worker(new URL('worker.js', document.currentScript.src));worker.onmessage=e=>accept(e.data);worker.onerror=()=>{worker.terminate();worker=null;calculate();};}catch{worker=null;}
 function clock(value){state.time=Number(value);sync();drawExact();highlight('time','probe','linear','score','noise');save();}
 for(const id of ['time','geo-time','error-time','space-time'])$(id).addEventListener('input',e=>{setPlay(false);clock(e.target.value);});
 for(const id of ['particle','space-particle'])$(id).addEventListener('input',e=>{state.particle=Number(e.target.value)-1;sync();drawExact();save();});
@@ -123,7 +124,7 @@ for(const[id,key]of[['probe-x','px'],['probe-y','py']])$(id).addEventListener('i
 for(const[id,key]of[['bias','bias'],['steps','steps'],['window','window']])$(id).addEventListener(id==='bias'?'input':'change',e=>{state[key]=key==='window'?e.target.value:Number(e.target.value);sync();highlightError(key==='steps'?'steps':'bias');save();pending();clearTimeout(errorTimer);++job;errorTimer=setTimeout(calculate,160);});
 for(const [id,key] of [['camera-yaw','cameraYaw'],['camera-tilt','cameraTilt'],['space-count','spaceCount']])$(id).addEventListener(id==='space-count'?'change':'input',e=>{state[key]=Number(e.target.value);sync();drawSpace();save();});
 $('camera-reset').onclick=()=>{state.cameraYaw=35;state.cameraTilt=25;sync();drawSpace();save();};
-$('nfe-budget').addEventListener('change',()=>{costCache=null;drawAdvanced();});
+$('nfe-budget').addEventListener('change',drawAdvanced);
 $('solver-time').addEventListener('input',drawAdvanced);$('map-shift').addEventListener('input',drawAdvanced);
 $('reset').onclick=()=>{state.bias=0;state.steps=512;state.window='all';sync();save();highlightError('bias','steps');clearTimeout(errorTimer);calculate();};
 $('resample').onclick=()=>{setPlay(false);state.seed+=101;++job;clearTimeout(errorTimer);errorResult=null;pending();$('resample').disabled=true;$('status').textContent=say('Sampling…','표본 생성 중…');setTimeout(()=>{buildBase();calculate();save();$('resample').disabled=false;},30);};
@@ -144,6 +145,6 @@ new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)setPlay(false);
 new IntersectionObserver(entries=>{spaceVisible=entries[0].isIntersecting;if(spaceVisible)drawSpace();},{rootMargin:'200px'}).observe($('space-section'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlay(false);});
 let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{drawExact();drawErrors();},120);});
-window.LightLab={snapshot:()=>({...state,playing,mean:M.conditional([state.px,state.py],state.time).mean,field:M.velocity([state.px,state.py],state.time),pending:errorPending,cacheHit,errorTime:errorResult?M.packedFrame(errorResult.sde,state.time).time:null,config:errorConfig,errors:errorResult?{sde:errorResult.sde.curve.at(-1).d,ode:errorResult.ode.curve.at(-1).d}:null}),ready:false};
+window.LightLab={selectedStart:()=>data?.starts[state.particle]?.slice(),snapshot:()=>({...state,playing,mean:M.conditional([state.px,state.py],state.time).mean,field:M.velocity([state.px,state.py],state.time),pending:errorPending,cacheHit,errorTime:errorResult?M.packedFrame(errorResult.sde,state.time).time:null,config:errorConfig,errors:errorResult?{sde:errorResult.sde.curve.at(-1).d,ode:errorResult.ode.curve.at(-1).d}:null}),ready:false};
 document.querySelectorAll('input,select,button').forEach(e=>e.disabled=true);
 sync();$('status').textContent=say('Preparing analytic references…','해석적 기준을 준비하는 중…');setTimeout(()=>{buildBase();calculate();LightLab.ready=true;$('top').setAttribute('aria-busy','false');document.querySelectorAll('input,select,button').forEach(e=>e.disabled=false);requestAnimationFrame(animate);},30);
