@@ -47,6 +47,35 @@ function timePlot(limit) {
   return { project, axes, height, planeAt };
 }
 
+function drawMapErrors(start, s, u, t, budget) {
+  const options = { T0: s, T1: t, nfe: 4096, method: 'heun', velocity: M.velocity };
+  const reference = A.integrate([start], options).paths[0].at(-1);
+  const error = path => Math.max(1e-12, Math.hypot(...path.at(-1).map((x, j) => x - reference[j])));
+  const budgets = [8, 32, 128, 512];
+  const rows = budgets.map(nfe => {
+    const { direct, second } = E.compareMaps(start, s, u, t, nfe, M.velocity, A.integrate);
+    return [error(direct), error(second)];
+  });
+  const maxPower = Math.ceil(Math.log10(Math.max(...rows.flat())));
+  const minPower = Math.min(maxPower - 2, Math.floor(Math.log10(Math.min(...rows.flat()))));
+  const project = ([i, power]) => [96 + i * 155, 174 - 132 * (power - minPower) / (maxPower - minPower)];
+  const ticks = [];
+  for (let n = minPower; n <= maxPower; n += Math.ceil((maxPower - minPower) / 4)) ticks.push(n);
+  let svg = ticks.map(n => polyline([[0, n], [3, n]], project, '#e1e6eb', 1)
+    + label([0, n], project, '10^' + n, ink, -39, 4)).join('');
+  for (const [i, nfe] of budgets.entries()) {
+    svg += label([i, minPower], project, String(nfe), nfe === budget ? blue : ink, -9, 22);
+  }
+  for (const [j, color] of [[0, blue], [1, red]]) {
+    const points = rows.map((row, i) => [i, Math.log10(row[j])]);
+    svg += polyline(points, project, color, 2.3, j ? '4 4' : '');
+    svg += points.map((p, i) => dot(p, project, color, budgets[i] === budget ? 5 : 3)).join('');
+  }
+  byId('map-errors').innerHTML = svg + label([3, minPower], project, 'NFE', ink, 22, 22);
+  const [one, two] = rows[budgets.indexOf(budget)];
+  return `${say('reference error', '기준점과의 거리')} · ${say('blue', '파랑')} ${one.toExponential(2)} / ${say('red', '빨강')} ${two.toExponential(2)}`;
+}
+
 function drawMap() {
   const start = LightLab.selectedStart();
   if (!start) return;
@@ -69,7 +98,7 @@ function drawMap() {
     + label(first3.at(-1), project, 'u') + dot(direct3.at(-1), project, blue, 4)
     + dot(second3.at(-1), project, red, 2.5) + label(second3.at(-1), project, 't');
   const gap = Math.hypot(...direct.at(-1).map((q, i) => q - second.at(-1)[i]));
-  byId('map-result').textContent = `#${byId('particle').value} · ${say('endpoint gap', '끝점 차이')} = ${gap.toExponential(2)} · NFE ${budget} = ${firstBudget} + ${budget - firstBudget}`;
+  byId('map-result').textContent = `#${byId('particle').value} · ${say('endpoint gap', '끝점 차이')} = ${gap.toExponential(2)} · NFE ${budget} = ${firstBudget} + ${budget - firstBudget} · ${drawMapErrors(start, s, u, t, budget)}`;
 }
 
 function emphasizeSection(control, keys) {
@@ -249,8 +278,10 @@ function dyePath(t, angle) {
 }
 
 function drawSynthesis(stage, progress) {
+  byId('synthesis-progress').value = stage + progress;
   if (currentStage !== stage) {
     currentStage = stage;
+    byId('synthesis-stage').textContent = `${stage + 1} / 4 · ${synthesisTitles[stage]}`;
     [...synthesisSteps.children].forEach((button, i) => {
       button.setAttribute('aria-pressed', String(i === stage));
     });
@@ -333,7 +364,6 @@ for (const [i, title] of synthesisTitles.entries()) {
   step.textContent = `${i + 1}. ${title}`;
   step.addEventListener('click', () => {
     pauseSynthesis();
-    synthesisTime = i * stageDuration;
     drawSynthesis(i, 1);
   });
   synthesisSteps.append(step);
@@ -341,10 +371,11 @@ for (const [i, title] of synthesisTitles.entries()) {
 
 synthesisPlay.addEventListener('click', () => {
   if (synthesisFrame) return pauseSynthesis();
-  if (synthesisTime >= 4 * stageDuration) synthesisTime = 0;
+  synthesisTime = 0;
+  drawSynthesis(0, 0);
   synthesisPlay.textContent = say('Pause synthesis', '재생 멈춤');
   synthesisPlay.setAttribute('aria-pressed', 'true');
-  const start = performance.now() - synthesisTime;
+  const start = performance.now();
   function frame(now) {
     synthesisTime = Math.min(4 * stageDuration, now - start);
     const stage = Math.min(3, Math.floor(synthesisTime / stageDuration));
@@ -354,20 +385,23 @@ synthesisPlay.addEventListener('click', () => {
   }
   synthesisFrame = requestAnimationFrame(frame);
 });
-new IntersectionObserver(([entry]) => {
-  if (!entry.isIntersecting) pauseSynthesis();
-}).observe(byId('synthesis-view'));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseSynthesis();
 });
 pauseSynthesis();
 drawSynthesis(0, 0);
 
+const pageHeader = document.querySelector('.project-header');
+const headerSize = new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--project-header-height', `${pageHeader.offsetHeight}px`);
+});
+headerSize.observe(pageHeader);
+
 const links = [...byId('contents').querySelectorAll('a')];
 function updateIndex() {
   let active = links[0];
   for (const link of links) {
-    if (document.querySelector(link.hash).getBoundingClientRect().top < 135) active = link;
+    if (document.querySelector(link.hash).getBoundingClientRect().top < pageHeader.offsetHeight + 75) active = link;
     link.removeAttribute('aria-current');
   }
   active.setAttribute('aria-current', 'location');
