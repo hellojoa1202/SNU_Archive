@@ -33,6 +33,22 @@
   document.querySelector('.roadmap').innerHTML = overview
     .map(([i, en, kr]) => `<li>${link(sections[i])}<small>${say(en, kr)}</small></li>`).join('');
 
+  const lectureOutline = [
+    ['Variational models', '변분 관점', 'Forward noising sets the generation problem. The demo begins with its continuous-time formulation.', '정방향 잡음 과정이 생성 문제를 정한다. 본문은 이를 연속시간으로 옮긴 뒤부터 다룬다.'],
+    ['Score estimation', 'Score 추정', 'The score gives a local log-density gradient. The analytic benchmark supplies it exactly.', 'score는 로그 밀도의 국소 기울기다. 기준 실험에서는 해석식으로 정확한 값을 구한다.'],
+    ['Reverse SDE and probability flow', '역 SDE와 확률 흐름', 'Sections 1–2 compare common marginals and different sample paths.', '1–2번에서 시각별 주변분포와 개별 입자 경로를 비교한다.'],
+    ['Flow Matching', 'Flow Matching', 'Section 3 constructs the marginal velocity by averaging conditional velocities.', '3번에서 조건부 속도를 평균해 주변 속도장을 구성한다.'],
+    ['Unified predictions', '예측 대상의 통합', 'Section 3 compares the conditional mean with the score-based expression for the same Gaussian path.', '3번에서 같은 가우시안 경로의 조건부 평균과 score로 구한 속도를 대조한다.'],
+    ['Guidance', '조건부 유도', 'Guidance changes the field to favor a condition. The main comparison holds the target marginal evolution fixed.', 'Guidance는 조건을 반영하도록 장을 바꾼다. 본문의 주 비교에서는 목표 주변분포의 변화를 고정한다.'],
+    ['Numerical sampling', '수치 샘플링', 'The supplementary comparison measures integration error under matched field evaluations.', '수치 비교에서는 속도장 평가 횟수를 맞춘 뒤 적분 오차를 비교한다.'],
+    ['Distillation objectives', '증류의 목표', 'Section 4 distinguishes output-distribution matching from input-to-endpoint matching.', '4번에서 출력분포 일치와 입력별 도착점 일치를 구분한다.'],
+    ['Finite-time flow maps', '유한 시간의 흐름 사상', 'Section 5 connects instantaneous velocity, the Mean Flow chord, and composition across intervals.', '5번에서 순간 속도, Mean Flow의 평균 속도, 구간 간 합성을 연결한다.']
+  ];
+  document.querySelector('.roadmap').insertAdjacentHTML('afterend', `<details class="extra lecture-outline">
+    <summary>${say('How the nine lectures connect to this project', '9개 강의와 프로젝트의 연결')}</summary>
+    <ol>${lectureOutline.map(([en, kr, noteEn, noteKr]) =>
+      `<li><strong>${say(en, kr)}</strong> <span>${say(noteEn, noteKr)}</span></li>`).join('')}</ol></details>`);
+
   function copy(key, en, kr) {
     const node = document.querySelector(`[data-i18n="${key}"]`);
     if (node) node.textContent = say(en, kr);
@@ -49,8 +65,8 @@
     'The main experiments use a Gaussian source and a smooth three-cluster target. The final example uses a separate radial diffusion model.',
     '본 실험은 가우시안 출발 분포와 매끄러운 세 군집 목표 분포를 사용한다. 마지막 예에서는 반지름 방향으로 퍼지는 별도의 확산 모형을 사용한다.');
   copy('referencesBody',
-    'Score SDE notes, pp. 70–74. Flow Matching and the unified perspective, pp. 46–47 and pp. 5–6, 16 respectively. Sampling and distillation notes, pp. 13 and 12. Learning Fast Generators from Scratch, “The General Flow Map and Consistency Trajectory Models”.',
-    'Score SDE 자료 70–74쪽. Flow Matching 자료 46–47쪽과 통합 관점 자료 5–6, 16쪽. 샘플링 자료 13쪽과 증류 자료 12쪽. 빠른 생성기 강의의 「The General Flow Map and Consistency Trajectory Models」 절.');
+    'Score SDE notes, pp. 70–74. Flow Matching and the unified perspective, pp. 46–47 and pp. 5–6, 16 respectively. Sampling and distillation notes, pp. 13 and 12. Learning Fast Generators from Scratch, slides 31–35 and 45–47 (general flow map and Mean Flow).',
+    'Score SDE 자료 70–74쪽. Flow Matching 자료 46–47쪽과 통합 관점 자료 5–6, 16쪽. 샘플링 자료 13쪽과 증류 자료 12쪽. 빠른 생성기 강의 슬라이드 31–35와 45–47(일반 흐름 사상과 Mean Flow).');
 
   function equation(key, formula) {
     return `<div class="equation"><math display="block"><mrow data-term="${key}">${formula}</mrow></math></div>`;
@@ -82,6 +98,22 @@
       ${equation('integral','<msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>x</mi><mo>+</mo><msubsup><mo>∫</mo><mi>s</mi><mi>t</mi></msubsup><msub><mi>v</mi><mi>r</mi></msub><mo>(</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>r</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>𝑑</mo><mi>r</mi>')}
       ${equation('join','<msub><mi>Φ</mi><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>=</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo>')}
     </div>
+    <div class="mean-flow-comparison">
+      <h3>${say('A local tangent and a finite-time displacement', '순간 속도로 한 걸음 이동한 점과 실제 도착점')}</h3>
+      <p class="graph-note">${say('Extend the initial tangent over the whole interval, then compare it with the chord to the reference endpoint.', '출발점의 접선을 구간 전체로 연장한 끝점과 정밀 적분으로 얻은 도착점을 비교한다.')}</p>
+      <div class="mean-flow-controls">${range('mean-end',say('End time t','도착 시각 t'),.1,.95,.01,.95)}
+       <button type="button" id="mean-curved-sample">${say('Select a curved path', '굽은 경로 예시')}</button></div>
+      <svg id="mean-flow-curve" viewBox="0 0 700 300" role="img" aria-label="${say('Reference trajectory, initial tangent, and average-velocity chord','기준 궤적, 출발점의 접선, 평균 속도의 현')}"></svg>
+      <p class="caption mean-flow-legend"><span class="blue">${say('Fine Heun trajectory', '촘촘한 Heun 기준 경로')}</span>
+      <span class="residual">${say('Initial velocity × duration', '출발 속도 × 구간 길이')}</span>
+      <span class="red">${say('Mean velocity × duration', '평균 속도 × 구간 길이')}</span></p>
+      <p id="mean-flow-result" class="readout"></p>
+    </div>
+    <div class="equation mean-flow-equation"><math display="block"><mrow data-term="mean-flow">
+      <mover><mi>v</mi><mo>¯</mo></mover><mo>=</mo><mfrac><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>−</mo><msub><mi>x</mi><mi>s</mi></msub></mrow><mrow><mi>t</mi><mo>−</mo><mi>s</mi></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><mi>t</mi><mo>−</mo><mi>s</mi></mrow></mfrac><msubsup><mo>∫</mo><mi>s</mi><mi>t</mi></msubsup><msub><mi>v</mi><mi>r</mi></msub><mo>(</mo><msub><mi>x</mi><mi>r</mi></msub><mo>)</mo><mo>𝑑</mo><mi>r</mi>
+    </mrow></math></div>
+    <p class="map-purpose">${say('The red chord is computed from the reference endpoint. Mean Flow instead learns to predict this average velocity from the starting state and the two times. In the limit t → s, the average tends to the instantaneous field used in Flow Matching.', '빨간 현은 기준 도착점에서 계산했다. Mean Flow는 시작 상태와 두 시각을 입력으로 이 구간 평균 속도를 직접 예측하도록 학습한다. t가 s로 가까워지면 평균 속도는 Flow Matching의 순간 속도장에 수렴한다.')}</p>
+    <h3 class="map-composition-title">${say('Composition check for the same velocity field', '같은 속도장에서의 구간 합성 검증')}</h3>
     <div class="controls">${range('split',say('Intermediate time u','중간 시각 u'),.08,.92,.01,.46)}
       <label for="budget">${say('Heun steps (field evaluations)','Heun 스텝 수 (평가 횟수)')}
       <select id="budget">${[8, 32, 128, 512].map(n => `<option value="${n}"${n === 32 ? ' selected' : ''}>${n / 2} (${n})</option>`).join('')}</select></label>
@@ -101,6 +133,12 @@
   <section id="dye">
     <div class="section-heading"><span class="number">${extension}</span><div><h2>${say(sections[7][1], sections[7][2])}</h2>
       <p>${say('The same dye drop ties together the four comparisons above. One replay advances through shared concentration, average velocity, two tracer endpoints, and the two halves of the rotating path.', '앞에서 비교한 내용을 물감 한 방울에 적용한다. 재생하면 같은 농도, 두 회전의 평균 속도, 추적점의 서로 다른 도착 위치, 회전 경로의 두 구간을 순서대로 보여준다.')}</p></div></div>
+    <figure class="dye-tank">
+      <figcaption><strong>${say('Dye in flowing water', '흐르는 물에 떨어뜨린 물감')} <output id="dye-tank-time"></output></strong>
+        <span>${say('Numerical dye transport under a prescribed downward flow with vortices and diffusion. The comparison below switches to radial symmetry to isolate rotation.', '아래 방향 흐름에 소용돌이를 더하고, 확산과 함께 물감 농도가 어떻게 바뀌는지 수치적으로 계산한다. 이어지는 비교에서는 회전의 효과만 확인할 수 있도록 원형 대칭 모형을 사용한다.')}</span>
+        <math><mrow><msub><mo>∂</mo><mi>t</mi></msub><mi>c</mi><mo>+</mo><mi>u</mi><mo>·</mo><mo>∇</mo><mi>c</mi><mo>=</mo><mi>D</mi><msup><mo>∇</mo><mn>2</mn></msup><mi>c</mi></mrow></math></figcaption>
+      <canvas id="dye-tank" width="300" height="104" role="img" aria-label="${say('Simulated dye concentration spreading in water','물속에서 물감이 퍼지는 농도 모의실험')}"></canvas>
+    </figure>
     <p class="worked-setup"><strong>${say('Example parameters', '계산 설정')}</strong>
       <math><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mi>t</mi><mo>,</mo><mspace width=".5em"></mspace><mi>D</mi><mo>=</mo><mn>½</mn><mo>,</mo><mspace width=".5em"></mspace><mi>x</mi><mo>=</mo><mo>(</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>)</mo><mo>,</mo><mspace width=".5em"></mspace><mi>ω</mi><mo>=</mo><mi>π</mi><mo>/</mo><mn>2</mn></math>
     </p>

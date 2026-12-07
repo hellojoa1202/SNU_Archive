@@ -47,6 +47,63 @@ function timePlot(limit) {
   return { project, axes, height, planeAt };
 }
 
+let meanFlowKey;
+function drawMeanFlow(start) {
+  const s = M.T0;
+  const t = Number(byId('mean-end').value);
+  const key = [...start, t, byId('particle').value].join(':');
+  if (key === meanFlowKey) return;
+  meanFlowKey = key;
+  byId('mean-end-value').value = fmt(t, 2);
+  const path = A.integrate([start], { T0: s, T1: t, nfe: 4096, method: 'heun', velocity: M.velocity }).paths[0];
+  const end = path.at(-1);
+  const tangent = M.velocity(start, s);
+  const delta = t - s;
+  const mean = end.map((x, i) => (x - start[i]) / delta);
+  const euler = start.map((x, i) => x + delta * tangent[i]);
+  const samples = path.filter((_, i) => i % 32 === 0);
+  const points = [...samples, euler];
+  const limits = [0, 1].map(i => [Math.min(...points.map(p => p[i])), Math.max(...points.map(p => p[i]))]);
+  const center = limits.map(([lo, hi]) => (lo + hi) / 2);
+  const scale = Math.min(475 / Math.max(.18, limits[0][1] - limits[0][0]), 201 / Math.max(.18, limits[1][1] - limits[1][0]));
+  const project = ([x, y]) => [350 + scale * (x - center[0]), 143 - scale * (y - center[1])];
+  const line = (from, to, color, dash) => polyline([from, to], project, color, 2, dash);
+  byId('mean-flow-curve').innerHTML = polyline(samples, project, blue, 4)
+    + line(start, euler, '#8a640a', '4 5') + line(start, end, red, '')
+    + dot(start, project, ink, 4) + dot(end, project, red, 4) + dot(euler, project, '#8a640a', 4)
+    + label(start, project, 'xₛ', ink, -22, -8)
+    + label(end, project, 'xₜ', red, 8, -13)
+    + label(euler, project, say('one Euler step', 'Euler 한 스텝'), '#8a640a', 8, 16);
+  const difference = Math.hypot(...end.map((x, i) => x - euler[i]));
+  byId('mean-flow-result').textContent = `#${byId('particle').value} · ${say('Mean velocity', '구간 평균 속도')} = (${mean.map(x => fmt(x)).join(', ')}) · ${say('one-step endpoint error', '한 스텝의 끝점 오차')} = ${difference.toExponential(2)}`;
+}
+
+byId('mean-end').addEventListener('input', event => {
+  const start = LightLab.selectedStart();
+  if (start) drawMeanFlow(start);
+  emphasizeSection(event.currentTarget, ['mean-flow']);
+});
+
+byId('mean-curved-sample').addEventListener('click', () => {
+  const sample = byId('particle');
+  const { seed } = LightLab.snapshot();
+  const { starts } = M.dataset(Number(sample.max), seed);
+  let best = { index: 0, bend: -1 };
+  for (let index = 0; index < starts.length; index += 12) {
+    const start = starts[index];
+    const path = A.integrate([start], { nfe: 64, method: 'heun', velocity: M.velocity }).paths[0];
+    const [dx, dy] = path.at(-1).map((x, j) => x - start[j]);
+    const length = Math.hypot(dx, dy);
+    if (length < .15) continue;
+    const bend = Math.max(...path.map(([x, y]) => Math.abs(dx * (y - start[1]) - dy * (x - start[0])) / length));
+    if (bend > best.bend) best = { index, bend };
+  }
+  byId('mean-end').value = M.T1;
+  sample.value = best.index + 1;
+  sample.dispatchEvent(new Event('input', { bubbles: true }));
+  emphasizeSection(byId('mean-end'), ['mean-flow']);
+});
+
 function drawMapErrors(start, s, u, t, budget) {
   const options = { T0: s, T1: t, nfe: 4096, method: 'heun', velocity: M.velocity };
   const reference = A.integrate([start], options).paths[0].at(-1);
@@ -83,6 +140,7 @@ function drawMapErrors(start, s, u, t, budget) {
 function drawMap() {
   const start = LightLab.selectedStart();
   if (!start) return;
+  drawMeanFlow(start);
   const s = M.T0;
   const t = M.T1;
   const u = values.split;
@@ -405,8 +463,92 @@ function drawDyeVolume(progress, midpoint) {
   return svg;
 }
 
+// Semi-Lagrangian advection and explicit diffusion in a prescribed 2D flow.
+const tank = byId('dye-tank');
+const tankContext = tank.getContext('2d');
+const tankFrame = tankContext.createImageData(tank.width, tank.height);
+const tankDt = 1 / 78;
+const tankDx = 1 / 96;
+const dyeDiffusion = .0008 * tankDt / tankDx ** 2;
+const gridSize = tank.width * tank.height;
+const previousX = new Float32Array(gridSize);
+const previousY = new Float32Array(gridSize);
+const initialDye = new Float32Array(gridSize);
+const tankStates = [initialDye];
+const vortices = [[1.45, .37, 12, .24], [1.64, .60, -14, .22], [1.72, .79, 9, .27]];
+let lastTankFrame = -1;
+
+for (let row = 0; row < tank.height; row++) {
+  const y = row * tankDx;
+  for (let col = 0; col < tank.width; col++) {
+    const x = col * tankDx;
+    const i = row * tank.width + col;
+    let vx = .32 * (y - .18);
+    let vy = .61;
+    for (const [cx, cy, spin, radius] of vortices) {
+      const dx = x - cx;
+      const dy = y - cy;
+      const angular = spin * Math.exp(-(dx * dx + dy * dy) / radius ** 2);
+      vx -= angular * dy;
+      vy += angular * dx;
+    }
+    previousX[i] = col - vx * tankDt / tankDx;
+    previousY[i] = row - vy * tankDt / tankDx;
+    const center = 1.53 + .019 * Math.sin(71 * y);
+    initialDye[i] = Math.exp(-(((x - center) / .042) ** 2 + ((y - .155) / .081) ** 2))
+      + .42 * Math.exp(-(((x - 1.49) / .081) ** 2 + ((y - .245) / .034) ** 2));
+  }
+}
+
+function dyeAt(grid, x, y) {
+  if (x < 0 || y < 0 || x >= tank.width || y >= tank.height) return 0;
+  return grid[y * tank.width + x];
+}
+
+function advanceDye(grid) {
+  const moved = new Float32Array(gridSize);
+  const next = new Float32Array(gridSize);
+  for (let i = 0; i < gridSize; i++) {
+    const x = Math.floor(previousX[i]);
+    const y = Math.floor(previousY[i]);
+    const a = previousX[i] - x;
+    const b = previousY[i] - y;
+    moved[i] = (1 - b) * ((1 - a) * dyeAt(grid, x, y) + a * dyeAt(grid, x + 1, y))
+      + b * ((1 - a) * dyeAt(grid, x, y + 1) + a * dyeAt(grid, x + 1, y + 1));
+  }
+  for (let y = 0; y < tank.height; y++) {
+    for (let x = 0; x < tank.width; x++) {
+      const i = y * tank.width + x;
+      const neighbors = dyeAt(moved, x - 1, y) + dyeAt(moved, x + 1, y)
+        + dyeAt(moved, x, y - 1) + dyeAt(moved, x, y + 1);
+      next[i] = moved[i] + dyeDiffusion * (neighbors - 4 * moved[i]);
+    }
+  }
+  return next;
+}
+
+function drawDyeTank(progress) {
+  const frame = Math.round(progress * 78);
+  if (frame === lastTankFrame) return;
+  lastTankFrame = frame;
+  byId('dye-tank-time').value = `t = ${fmt(frame / 78, 2)}`;
+  while (tankStates.length <= frame) tankStates.push(advanceDye(tankStates.at(-1)));
+  const concentration = tankStates[frame];
+  const pixels = tankFrame.data;
+  for (let i = 0; i < gridSize; i++) {
+    const optical = 1 - Math.exp(-4.2 * concentration[i]);
+    const offset = 4 * i;
+    pixels[offset] = 249 - 224 * optical;
+    pixels[offset + 1] = 252 - 149 * optical;
+    pixels[offset + 2] = 254 - 82 * optical;
+    pixels[offset + 3] = 255;
+  }
+  tankContext.putImageData(tankFrame, 0, 0);
+}
+
 function drawSynthesis(stage, progress) {
   currentProgress = progress;
+  drawDyeTank((stage + progress) / 4);
   byId('synthesis-progress').value = stage + progress;
   if (currentStage !== stage) {
     currentStage = stage;
