@@ -253,6 +253,14 @@ const synthesisTitles = [
   say('Equal dye concentration', '같은 물감 농도'), say('Average of opposite rotations', '반대 회전 속도의 평균'),
   say('Two tracer endpoints', '추적점의 두 도착 위치'), say('Motion split at the midpoint', '중간 시각에서 나눈 이동')
 ];
+const synthesisNotes = [
+  say('The contour expands as the dye spreads. Both rotation choices have the same contour at each time.', '물감이 퍼지면서 등농도선이 바깥으로 넓어진다. 각 시각에서 회전 여부에 따른 등농도선은 같다.'),
+  say('Compare the two red velocity arrows. Their tangential parts cancel and their average is the blue radial arrow.', '두 빨간 속도 화살표의 접선 성분을 비교한다. 서로 상쇄되어 평균은 파란 반지름 방향 화살표가 된다.'),
+  say('Follow both colored dots from the black starting point. Rotation sends the red dot to a different location.', '검은 출발점에서 두 색의 점을 따라간다. 회전이 더해진 빨간 점은 다른 위치에 도착한다.'),
+  say('Height is time. The blue first half ends at u, where the red second half takes over on the same path.', '높이는 시간이다. 파란 첫 구간이 u에서 끝나고, 빨간 둘째 구간이 같은 경로를 이어간다.')
+];
+synthesis.insertAdjacentElement('afterend', byId('synthesis-graph-description'));
+synthesis.setAttribute('aria-describedby', 'synthesis-graph-description');
 const q = t => 1 + t;
 const startPoint = [1, 0];
 const angularSpeed = Math.PI / 2;
@@ -281,6 +289,7 @@ function drawSynthesis(stage, progress) {
   byId('synthesis-progress').value = stage + progress;
   if (currentStage !== stage) {
     currentStage = stage;
+    byId('synthesis-graph-description').textContent = synthesisNotes[stage];
     byId('synthesis-stage').textContent = `${stage + 1} / 4 · ${synthesisTitles[stage]}`;
     [...synthesisSteps.children].forEach((button, i) => {
       button.setAttribute('aria-pressed', String(i === stage));

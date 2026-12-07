@@ -95,3 +95,16 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
   .project-header .project-author { width: auto; order: 0; }
   .project-lab { padding-left: 8px; }
 }
+
+.project-layout [data-term].active {
+  color: #554216;
+  background-color: #fff0ac;
+}
+.graph-note {
+  margin: 6px 0 12px;
+  padding-left: 8px;
+  border-left: 2px solid #c9dce8;
+  color: #495866;
+  font-size: 12px;
+  line-height: 1.55;
+}
