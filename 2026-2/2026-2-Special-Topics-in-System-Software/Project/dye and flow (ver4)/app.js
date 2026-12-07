@@ -158,8 +158,10 @@ for (const [id, controls, sampleAt] of demos) {
   const section = byId(id);
   const settings = document.createElement('details');
   settings.className = 'demo-settings';
-  settings.innerHTML = `<summary>${say('Individual controls', '세부 조절')}</summary><div class="controls"></div>`;
-  const group = settings.lastElementChild;
+  settings.innerHTML = `<summary>${say('Controls and derivation', '세부 조절과 수식 해설')}</summary><div class="control-callout"><h3>${say('Individual controls', '세부 조절')}</h3><div class="controls"></div></div>`;
+  const group = settings.querySelector('.controls');
+  const derivation = section.querySelector(':scope > .derivation');
+  if (derivation) settings.append(derivation);
   const nodes = controls.map(name => {
     const control = byId(name);
     return control.closest('label') || control;
@@ -213,6 +215,153 @@ for (const [id, controls, sampleAt] of demos) {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stopDemo();
 });
+
+const synthesis = byId('synthesis-graph');
+const synthesisPlay = byId('synthesis-play');
+const synthesisSteps = byId('synthesis-steps');
+const examples = [...byId('synthesis-source').children];
+const synthesisTitles = [
+  say('Density', '분포'), say('Velocity field', '속도장'),
+  say('Endpoint assignment', '끝점 대응'), say('Flow map', '흐름 사상')
+];
+const q = t => 1 + t;
+const startPoint = [1, 0];
+const angularSpeed = Math.PI / 2;
+const transport = (t, angle) => E.dyeMap(startPoint, 0, t, angle, q);
+const project2D = ([x, y]) => [292 + 82 * x, 181 - 82 * y];
+const stageDuration = 4600;
+let currentStage = -1;
+let synthesisTime = 0;
+let synthesisFrame = 0;
+
+function vector(from, to, color) {
+  const angle = Math.atan2(to[1] - from[1], to[0] - from[0]);
+  const head = a => [to[0] - .105 * Math.cos(angle + a), to[1] - .105 * Math.sin(angle + a)];
+  return polyline([from, to], project2D, color, 2.5)
+    + polyline([head(-.5), to, head(.5)], project2D, color, 2.5);
+}
+
+function dyePath(t, angle) {
+  return Array.from({ length: 41 }, (_, i) => {
+    const time = t * i / 40;
+    return [...transport(time, angle), time];
+  });
+}
+
+function drawSynthesis(stage, progress) {
+  if (currentStage !== stage) {
+    currentStage = stage;
+    [...synthesisSteps.children].forEach((button, i) => {
+      button.setAttribute('aria-pressed', String(i === stage));
+    });
+    const [heading, body] = examples[stage].children;
+    byId('synthesis-explanation').innerHTML = `<h3>${heading.textContent}</h3>${body.innerHTML}`;
+  }
+
+  const axes = polyline([[-2, 0], [2, 0]], project2D, '#d8e0e6', 1)
+    + polyline([[0, -1.75], [0, 1.75]], project2D, '#d8e0e6', 1)
+    + label([2, 0], project2D, 'x') + label([0, 1.75], project2D, 'y');
+  const ring = (radius, color, dash = '') => polyline(
+    Array.from({ length: 91 }, (_, i) => {
+      const angle = i * 2 * Math.PI / 90;
+      return [radius * Math.cos(angle), radius * Math.sin(angle)];
+    }), project2D, color, 1.4, dash);
+
+  let graphic = axes;
+  let readout;
+  if (stage === 0) {
+    graphic += ring(1, '#a9bac7', '3 5') + ring(Math.sqrt(q(progress)), blue)
+      + ring(Math.sqrt(q(progress)) * .64, '#73b9df');
+    graphic += label([Math.sqrt(q(progress)), 0], project2D, say('Shared concentration contour', '공통 등농도선'), blue);
+    readout = `t = ${fmt(progress, 2)} · q(t) = ${fmt(q(progress), 2)} · ${say('concentration difference', '농도 차이')} = 0`;
+  } else if (stage === 1) {
+    const x = [1, 0];
+    const dx = .37 * .5 / q(progress);
+    const dy = .37 * angularSpeed;
+    graphic += ring(1, '#a9bac7', '3 5')
+      + vector(x, [1 + dx, dy], red) + vector(x, [1 + dx, -dy], red)
+      + vector(x, [1 + dx, 0], blue) + dot(x, project2D, ink, 3.5);
+    graphic += label([1 + dx, dy], project2D, 'v + w', red)
+      + label([1 + dx, -dy], project2D, 'v − w', red)
+      + label([1 + dx, 0], project2D, 'v', blue);
+    readout = say('Equal posterior weights · ½ and ½', '두 방향의 사후 가중치 · ½과 ½');
+  } else if (stage === 2) {
+    const a = transport(progress, 0);
+    const b = transport(progress, angularSpeed);
+    graphic += ring(Math.sqrt(q(progress)), '#a9bac7', '3 5')
+      + polyline(dyePath(progress, 0), project2D, blue, 2)
+      + polyline(dyePath(progress, angularSpeed), project2D, red, 2)
+      + dot(startPoint, project2D, ink, 3.5) + dot(a, project2D, blue, 4.5) + dot(b, project2D, red, 4.5)
+      + label(a, project2D, 'v', blue) + label(b, project2D, 'v + w', red);
+    const coordinates = (point) => '(' + point.map(x => fmt(x)).join(', ') + ')';
+    readout = `t = ${fmt(progress, 2)} · v ${coordinates(a)} · v + w ${coordinates(b)}`;
+  } else {
+    const project3D = G.camera({ bound: 1.65, height: 3, width: 640, pixels: 360, yaw: 28 });
+    const projectTime = ([x, y, t]) => project3D([x, y, 3 * t]);
+    const middle = [...transport(.5, angularSpeed), .5];
+    const end = [...transport(progress, angularSpeed), progress];
+    graphic = polyline([[-1.65, 0, 0], [1.65, 0, 0]], projectTime, '#a9bac7', 1)
+      + polyline([[0, -1.65, 0], [0, 1.65, 0]], projectTime, '#a9bac7', 1)
+      + polyline([[0, 0, 0], [0, 0, 1]], projectTime, '#a9bac7', 1)
+      + label([1.65, 0, 0], projectTime, 'x') + label([0, 1.65, 0], projectTime, 'y')
+      + label([0, 0, 1], projectTime, 't')
+      + polyline(dyePath(1, angularSpeed), projectTime, '#cbd6df', 1.4, '3 4')
+      + polyline(dyePath(Math.min(.5, progress), angularSpeed), projectTime, blue, 3);
+    if (progress >= .5) {
+      graphic += polyline([middle, ...dyePath(progress, angularSpeed).filter(p => p[2] > .5)], projectTime, red, 3)
+        + dot(middle, projectTime, ink, 4) + label(middle, projectTime, 'u = ½');
+    }
+    graphic += dot(end, projectTime, red, 4.5) + label([...startPoint, 0], projectTime, 's = 0');
+    if (progress >= .995) graphic += label(end, projectTime, 't = 1', red);
+    readout = say('Interval split at u = ½ · angles add: π/4 + π/4 = π/2',
+      'u = ½에서 구간 분할 · 각도 합: π/4 + π/4 = π/2');
+  }
+  synthesis.innerHTML = graphic;
+  byId('synthesis-readout').textContent = readout;
+}
+
+function pauseSynthesis() {
+  if (synthesisFrame) cancelAnimationFrame(synthesisFrame);
+  synthesisFrame = 0;
+  synthesisPlay.textContent = say('Play synthesis', '전체 흐름 재생');
+  synthesisPlay.setAttribute('aria-pressed', 'false');
+}
+
+for (const [i, title] of synthesisTitles.entries()) {
+  const step = document.createElement('button');
+  step.type = 'button';
+  step.textContent = `${i + 1}. ${title}`;
+  step.addEventListener('click', () => {
+    pauseSynthesis();
+    synthesisTime = i * stageDuration;
+    drawSynthesis(i, 1);
+  });
+  synthesisSteps.append(step);
+}
+
+synthesisPlay.addEventListener('click', () => {
+  if (synthesisFrame) return pauseSynthesis();
+  if (synthesisTime >= 4 * stageDuration) synthesisTime = 0;
+  synthesisPlay.textContent = say('Pause synthesis', '재생 멈춤');
+  synthesisPlay.setAttribute('aria-pressed', 'true');
+  const start = performance.now() - synthesisTime;
+  function frame(now) {
+    synthesisTime = Math.min(4 * stageDuration, now - start);
+    const stage = Math.min(3, Math.floor(synthesisTime / stageDuration));
+    drawSynthesis(stage, Math.min(1, (synthesisTime / stageDuration - stage) / .78));
+    if (synthesisTime < 4 * stageDuration) synthesisFrame = requestAnimationFrame(frame);
+    else pauseSynthesis();
+  }
+  synthesisFrame = requestAnimationFrame(frame);
+});
+new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting) pauseSynthesis();
+}).observe(byId('synthesis-view'));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseSynthesis();
+});
+pauseSynthesis();
+drawSynthesis(0, 0);
 
 const links = [...byId('contents').querySelectorAll('a')];
 function updateIndex() {

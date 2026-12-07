@@ -11,8 +11,8 @@
     return Math.exp(-(x * x + y * y) / (2 * q)) / (2 * Math.PI * q);
   }
 
-  function dyeMap([x, y], s, t, omega) {
-    const scale = Math.sqrt(variance(t) / variance(s));
+  function dyeMap([x, y], s, t, omega, q = variance) {
+    const scale = Math.sqrt(q(t) / q(s));
     const angle = omega * (t - s);
     const c = Math.cos(angle);
     const sin = Math.sin(angle);

@@ -34,3 +34,15 @@ test('direct and split integrations spend equal budgets and hand off the midpoin
     assert.deepEqual(second[0], first.at(-1));
   }
 });
+
+test('the synthesis reaches the two displayed endpoints and composes at the midpoint', () => {
+  const q = t => 1 + t;
+  const start = [1, 0];
+  const omega = Math.PI / 2;
+  const radial = dyeMap(start, 0, 1, 0, q);
+  const direct = dyeMap(start, 0, 1, omega, q);
+  const midpoint = dyeMap(start, 0, .5, omega, q);
+  assert.ok(distance(radial, [Math.SQRT2, 0]) < 1e-14);
+  assert.ok(distance(direct, [0, Math.SQRT2]) < 1e-14);
+  assert.ok(distance(dyeMap(midpoint, .5, 1, omega, q), direct) < 1e-14);
+});

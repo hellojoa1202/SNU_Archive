@@ -86,12 +86,23 @@
     <p class="worked-setup"><strong>${say('Example parameters', '계산 설정')}</strong>
       <math><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mi>t</mi><mo>,</mo><mspace width=".5em"></mspace><mi>D</mi><mo>=</mo><mn>½</mn><mo>,</mo><mspace width=".5em"></mspace><mi>x</mi><mo>=</mo><mo>(</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>)</mo><mo>,</mo><mspace width=".5em"></mspace><mi>ω</mi><mo>=</mo><mi>π</mi><mo>/</mo><mn>2</mn></math>
     </p>
-    <dl class="worked">
+    <div id="synthesis-view" class="synthesis-view">
+      <div class="synthesis-toolbar">
+        <button type="button" id="synthesis-play" aria-controls="synthesis-graph">${say('Play synthesis', '전체 흐름 재생')}</button>
+        <div id="synthesis-steps" role="group" aria-label="${say('Synthesis stages', '종합 예제 단계')}"></div>
+      </div>
+      <div class="figure-layout synthesis-layout">
+        <div class="figure-visuals">${figure('synthesis-graph',say('Dye concentration and transport trajectories','물감 농도와 수송 궤적'),'0 0 640 360')}
+        <p class="readout" id="synthesis-readout"></p></div>
+        <div class="figure-notes" id="synthesis-explanation"></div>
+      </div>
+    </div>
+    <dl class="worked" id="synthesis-source" hidden>
       <div>
         <dt>${say('Density · identical at every time', '분포 · 매 시각 같은 농도')}</dt>
         <dd>
           ${equation('dye-density','<msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>exp</mi><mo>(</mo><mo>−</mo><msup><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mn>2</mn></msup><mo>/</mo><mo>[</mo><mn>2</mn><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>]</mo><mo>)</mo></mrow><mrow><mn>2</mn><mi>π</mi><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac>')}
-          <p>${say('The concentration depends on radius. A rotational component w = ω(−x₂, x₁) stays tangent to its level sets, so ∇·(pₜw) = 0.', '농도는 반지름으로 정해진다. 회전 성분 w = ω(−x₂, x₁)는 등농도선에 접하므로 ∇·(pₜw) = 0이다.')}</p>
+          <p>${say('The concentration depends on radius. A rotational component w = ω(−x₂, x₁) stays tangent to its level sets, and has zero divergence, so ∇·(pₜw) = 0.', '농도는 반지름으로 정해진다. 회전 성분 w = ω(−x₂, x₁)는 등농도선에 접하고 자체 발산이 0이므로 ∇·(pₜw) = 0이다.')}</p>
         </dd>
       </div>
       <div>
@@ -155,6 +166,37 @@
     return element;
   }
 
+  const explanations = {
+    exposure: [
+      ['Compare the highlighted paths', '강조된 경로 비교'],
+      ['Read the equations as updates at the same generation time. The Brownian term changes the SDE trajectory. Both processes share the reference density under the exact score.', '두 식은 같은 생성 시각에서의 이동 규칙이다. 브라운 운동 항이 SDE 경로를 바꾼다. 정확한 score를 쓰면 두 과정은 같은 기준 밀도를 따른다.']
+    ],
+    'space-section': [
+      ['Slice versus trajectory', '단면과 궤적'],
+      ['The law equality concerns a time slice. At that height, compare where the dots concentrate. Then follow the highlighted line across several heights to see how the sample got there.', '수식의 등호는 한 시각의 분포에 해당한다. 같은 높이에서 점이 모인 위치를 비교하고, 강조된 선을 여러 높이에 걸쳐 따라가면 그곳까지 온 경로가 보인다.']
+    ],
+    'geometry-section': [
+      ['Read the arrows from left to right', '두 그림의 화살표 연결'],
+      ['The left plot fixes a location. The right plot shows velocities possible at that location. Their weighted mean and the score-based expression give the same arrow.', '왼쪽 그림에서 위치를 고정한다. 오른쪽은 그 위치를 지날 수 있는 속도들이다. 가중 평균과 score 식이 계산한 화살표는 서로 겹친다.']
+    ],
+    approximation: [
+      ['Compare field bias and step size separately', '편향과 격자의 역할 구분'],
+      ['Changing the score changes the velocity being integrated. Changing the number of steps changes how that velocity is integrated.', 'score를 바꾸면 적분하는 속도장 자체가 달라지고, 스텝 수를 바꾸면 그 속도장을 적분하는 방법이 달라진다.']
+    ],
+    'cost-section': [
+      ['Read the paired deviations', '끝점 오차 비교'],
+      ['The plots use the same evaluation count. A Heun step calls the field twice, so it takes half as many steps as Euler.', '두 그림의 장 평가 횟수는 같다. Heun은 스텝마다 장을 두 번 평가하므로 Euler의 절반만큼 스텝을 밟는다.']
+    ],
+    'map-section': [
+      ['Follow one assignment', '입력 하나의 대응 추적'],
+      ['The two empirical measures agree because each endpoint appears once on either side. RMSE pairs endpoints by input index, so it detects the reassignment.', '양쪽에서 각 끝점이 한 번씩 등장해 경험적 측도는 같다. RMSE는 같은 입력 번호끼리 끝점을 비교하므로 재배정을 감지한다.']
+    ],
+    'flow-map': [
+      ['Read the intermediate point u', '중간점 u 읽기'],
+      ['The inner map ends at u. That position becomes the input to the outer map. The readout measures the endpoint gap between the two numerical integrations.', '안쪽 사상의 결과인 u의 위치가 바깥 사상의 입력이 된다. 그림 아래 수치는 두 수치 적분에서 생긴 끝점 차이다.']
+    ]
+  };
+
   const supplemental = {
     exposure: '.paired:has(#trail-sde), .chart-title, #density',
     'space-section': '.surface-title, #density-surface, p.caption:last-of-type'
@@ -163,10 +205,12 @@
     const section = byId(id);
     const children = [...section.children];
     const heading = section.querySelector('.section-heading');
-    heading.querySelector('p')?.remove();
+    const summary = heading.querySelector('p') || heading.lastElementChild.appendChild(document.createElement('p'));
+    summary.textContent = say(en, kr);
     const side = document.createElement('div');
     side.className = 'figure-notes';
-    side.innerHTML = `<p class="key-point">${say(en, kr)}</p>`;
+    const [title, text] = explanations[id].map(pair => say(...pair));
+    side.innerHTML = `<h3>${title}</h3><p class="key-point">${text}</p>`;
     const visuals = document.createElement('div');
     visuals.className = 'figure-visuals';
     const more = [];
@@ -194,8 +238,20 @@
     layout.className = 'figure-layout';
     layout.append(visuals, side);
     section.append(layout);
-    if (plots.length) section.append(details(say('Additional plots', '보조 그림'), plots));
-    if (more.length) section.append(details(say('Derivation notes', '수식 해설과 모형 조건'), more));
+    if (plots.length) {
+      const supplementalPlots = document.createElement('div');
+      supplementalPlots.className = 'supporting-plots';
+      supplementalPlots.append(...plots);
+      section.append(supplementalPlots);
+    }
+    if (more.length) {
+      const derivation = document.createElement('div');
+      derivation.className = 'derivation';
+      const label = document.createElement('h3');
+      label.textContent = say('Derivation and model assumptions', '수식 해설과 모형 조건');
+      derivation.append(label, ...more);
+      section.append(derivation);
+    }
   }
 
   const cost = byId('cost-section');
