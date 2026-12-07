@@ -52,6 +52,57 @@ const meanEnd = byId('mean-end');
 const meanModel = MeanFlowWeights;
 const modelColor = '#74458b';
 let meanFlowKey;
+let meanRuns;
+const eulerColor = '#8a640a';
+
+function referenceRun(point, s, t) {
+  return A.integrate([point], {
+    T0: s, T1: t, nfe: meanModel.referenceNfe, method: 'heun', velocity: M.velocity
+  }).paths[0];
+}
+
+function endpointInset(id, reference, predictions, window = predictions.map(item => item[0])) {
+  const radius = Math.max(.01, ...window.map(point => distance(point, reference))) * 1.13;
+  const origin = [240, 114];
+  const delta = 84 / radius;
+  const project = ([x, y]) => [origin[0] + delta * (x - reference[0]), origin[1] - delta * (y - reference[1])];
+  let svg = '<rect x="46" y="14" width="388" height="198" rx="5" fill="#f8fbfd" stroke="#deeaef"/>';
+  for (const r of [42, 84]) svg += `<circle cx="240" cy="114" r="${r}" fill="none" stroke="#c5d7e1" stroke-dasharray="3 4"/>`;
+  svg += '<path d="M138 114 H342 M240 19 V209" stroke="#d7e4eb" fill="none"/>';
+  for (const [point, color] of predictions) {
+    svg += polyline([reference, point], project, color, 1.6, '3 3') + dot(point, project, color, 5.2);
+  }
+  svg += dot(reference, project, blue, 4.1);
+  svg += `<text x="240" y="231" text-anchor="middle" fill="#526a7b">${say('Outer ring radius', '바깥 원의 반지름')} = ${fmt(radius, 3)}</text>`;
+  byId(id).innerHTML = svg;
+}
+
+function meanRunsForCase(index) {
+  if (meanRuns?.index === index) return meanRuns.rows;
+  const { point, s, times } = meanModel.cases[index];
+  const tangent = M.velocity(point, s);
+  const rows = times.map(t => {
+    const path = referenceRun(point, s, t);
+    const reference = path.at(-1);
+    const euler = point.map((x, i) => x + (t - s) * tangent[i]);
+    const learned = MeanFlowDemo.predict(meanModel, point, s, t);
+    return { t, path, reference, euler, learned, eulerError: distance(euler, reference), learnedError: distance(learned, reference) };
+  });
+  meanRuns = { index, rows };
+  return rows;
+}
+
+function drawMeanErrorHistory(rows, row, s) {
+  const yMax = Math.max(.02, Math.ceil(Math.max(...rows.flatMap(x => [x.eulerError, x.learnedError])) * 20) / 20);
+  const chart = chartFrame({ xMin: 0, xMax: rows.at(-1).t - s, yMax, bottom: 155, xName: 'Δt', yTicks: [0, yMax / 2, yMax] });
+  const duration = row.t - s;
+  let svg = chart.markup + polyline([[duration, 0], [duration, yMax]], chart.project, '#a8bdca', 1, '3 4');
+  for (const [key, color] of [['eulerError', eulerColor], ['learnedError', modelColor]]) {
+    svg += polyline(rows.map(entry => [entry.t - s, entry[key]]), chart.project, color, 2.2);
+    svg += rows.map(entry => dot([entry.t - s, entry[key]], chart.project, color, entry === row ? 4.5 : 2.6)).join('');
+  }
+  byId('mean-flow-history').innerHTML = svg;
+}
 
 function selectMeanTimes() {
   const { times } = meanModel.cases[Number(meanCase.value)];
@@ -66,13 +117,9 @@ function drawMeanFlow() {
   const key = index + ':' + t;
   if (key === meanFlowKey) return;
   meanFlowKey = key;
-  const path = A.integrate([start], {
-    T0: s, T1: t, nfe: meanModel.referenceNfe, method: 'heun', velocity: M.velocity
-  }).paths[0];
-  const reference = path.at(-1);
-  const tangent = M.velocity(start, s);
-  const euler = start.map((x, i) => x + (t - s) * tangent[i]);
-  const learned = MeanFlowDemo.predict(meanModel, start, s, t);
+  const rows = meanRunsForCase(index);
+  const row = rows.find(candidate => candidate.t === t);
+  const { path, reference, euler, learned, eulerError, learnedError } = row;
   const samples = path.filter((_, i) => i % 32 === 0);
   const points = [...samples, euler, learned];
   const limits = [0, 1].map(i => [
@@ -96,8 +143,9 @@ function drawMeanFlow() {
     + label(reference, project, say('reference', '기준점'), blue, -42, -10)
     + label(euler, project, 'Euler', '#8a640a', 8, 14)
     + label(learned, project, say('learned', '모델 예측'), modelColor, 8, -9);
-  const error = point => Math.hypot(...reference.map((x, i) => x - point[i]));
-  byId('mean-flow-result').textContent = `#${index + 1} · s = ${fmt(s, 2)}, t = ${fmt(t, 2)} · ${say('endpoint error', '끝점 오차')} · Euler ${error(euler).toExponential(2)} · ${say('learned', '모델')} ${error(learned).toExponential(2)}`;
+  endpointInset('mean-flow-inset', reference, [[euler, eulerColor], [learned, modelColor]]);
+  drawMeanErrorHistory(rows, row, s);
+  byId('mean-flow-result').textContent = `#${index + 1} · s = ${fmt(s, 2)}, t = ${fmt(t, 2)} · ${say('endpoint error', '끝점 오차')} · Euler ${eulerError.toExponential(2)} · ${say('learned', '모델')} ${learnedError.toExponential(2)}`;
 }
 
 selectMeanTimes();
@@ -831,6 +879,18 @@ const fluxY = byId('flux-y');
 const fluxHistory = byId('flux-history');
 let massSeriesKey;
 let massSeries;
+let fluxPaths;
+
+function crossingTrail(path, end, start, contains) {
+  const section = path.slice(start, end + 1);
+  let change = 0;
+  for (let i = 1; i < section.length; i++) {
+    const before = contains(section[i - 1]);
+    const after = contains(section[i]);
+    if (before !== after) change = after ? 1 : -1;
+  }
+  return { section, change };
+}
 
 function metricMarkup(values) {
   return values.map(([name, value]) => `<div><span>${name}</span><strong>${value}</strong></div>`).join('');
@@ -862,14 +922,39 @@ function drawFluxLab() {
   const { left, right, bottom, top } = region;
   const budget = E.rectangleBudget(region, t, M.density, M.velocity);
   const outward = budget.flux.reduce((sum, value) => sum + value, 0);
-  const project = ([x, y]) => [330 + 71 * x, 177 - 71 * y];
-  let svg = '<rect x="171" y="18" width="318" height="318" rx="6" fill="#f8fbfd" stroke="#deeaef"/>';
+  const project = ([x, y]) => [330 + 85 * x, 195 - 85 * y];
+  let svg = '<defs><clipPath id="flux-plane-clip"><rect x="135" y="5" width="390" height="380" rx="6"/></clipPath></defs>'
+    + '<rect x="135" y="5" width="390" height="380" rx="6" fill="#f8fbfd" stroke="#deeaef"/><g clip-path="url(#flux-plane-clip)">';
   for (const segment of G.contours(M.density, t, 2.2, 37)) {
-    svg += polyline(segment, project, '#9db4c3', .95);
+    svg += polyline(segment, project, '#c0d1db', 1.05);
   }
   const [rectX, rectY] = project([left, top]);
-  svg += `<rect x="${num(rectX)}" y="${num(rectY)}" width="${num(71 * (right - left))}" height="${num(71 * (top - bottom))}" fill="#c7dfed" fill-opacity=".36" stroke="#607d8f" stroke-dasharray="4 3"/>`;
-  svg += label([cx, cy], project, 'A', ink, -5, 4);
+  svg += `<rect x="${num(rectX)}" y="${num(rectY)}" width="${num(85 * (right - left))}" height="${num(85 * (top - bottom))}" fill="#c7dfed" fill-opacity=".52" stroke="#607d8f" stroke-dasharray="4 3"/>`;
+  const contains = ([x, y]) => x >= left && x <= right && y >= bottom && y <= top;
+  fluxPaths ??= M.solve(M.dataset(176, 273), { kind: 'ode', steps: 256 });
+  const frameIndex = M.frame(fluxPaths, t).index;
+  const beginning = Math.max(0, frameIndex - 15);
+  let inside = 0;
+  let inward = 0;
+  let escaped = 0;
+  let trails = '';
+  let particles = '';
+  for (const path of fluxPaths) {
+    const p = path[frameIndex];
+    const inRegion = contains(p);
+    if (inRegion) inside++;
+    const { section, change } = crossingTrail(path, frameIndex, beginning, contains);
+    if (change) {
+      const color = change > 0 ? blue : red;
+      if (change > 0) inward++;
+      else escaped++;
+      trails += polyline(section, project, color + 'd5', 1.9) + dot(p, project, color, 3.1);
+    } else {
+      particles += dot(p, project, inRegion ? '#326b88c7' : '#9aafbd94', inRegion ? 2.45 : 1.6);
+    }
+  }
+  svg += particles + trails + '</g>' + label([cx, cy], project, 'A', ink, -4, 4);
+  byId('flux-particles').textContent = `${say('Inside at this time', '현재 영역 안')} ${inside} / ${fluxPaths.length} · ${say('Recent crossings in this sample', '직전 짧은 구간의 표본 이동')} · ${say('inward', '유입')} ${inward}, ${say('outward', '유출')} ${escaped}`;
   const edges = [
     [[right, cy], [1, 0], say('Right','오른쪽')],
     [[cx, top], [0, 1], say('Top','위')],
@@ -951,7 +1036,7 @@ function updateCompositionCase() {
       return { u, middle, split, error: distance(split, reference), gap: distance(split, direct) };
     };
     const series = Array.from({ length: 31 }, (_, i) => evaluate(min + (max - min) * i / 30));
-    composition = { key, guide, reference, direct, directError, series, evaluate, start, min, max };
+    composition = { key, guide, reference, direct, directError, series, evaluate, start, s, t, min, max };
     composeU.min = min;
     composeU.max = max;
     composeU.value = (min + max) / 2;
@@ -963,29 +1048,59 @@ function updateCompositionCase() {
 }
 
 function drawLearnedComposition() {
-  const { guide, reference, direct, directError, series, evaluate, start, min, max } = composition;
+  const { guide, reference, direct, directError, series, evaluate, start, s, t, min, max } = composition;
   const current = evaluate(Number(composeU.value));
   byId('compose-u-value').value = fmt(current.u, 3);
-  const path = guide.filter((_, i) => i % 32 === 0);
+  const path = guide.map((point, i) => [...point, s + i * (t - s) / (guide.length - 1)])
+    .filter((_, i) => i % 32 === 0);
   const points = [...path, direct, ...series.flatMap(item => [item.middle, item.split]), current.middle, current.split];
   const limits = [0, 1].map(i => [Math.min(...points.map(p => p[i])), Math.max(...points.map(p => p[i]))]);
   const center = limits.map(([lo, hi]) => (lo + hi) / 2);
-  const scale = Math.min(470 / Math.max(.16, limits[0][1] - limits[0][0]), 235 / Math.max(.16, limits[1][1] - limits[1][0]));
-  const project = ([x, y]) => [330 + scale * (x - center[0]), 159 - scale * (y - center[1])];
-  let svg = '<rect x="31" y="18" width="598" height="287" rx="5" fill="#f8fbfd" stroke="#deeaef"/>';
-  svg += polyline(path, project, blue, 3.3)
-    + polyline([start, direct], project, modelColor, 2.2)
-    + polyline([start, current.middle, current.split], project, splitColor, 2.1, '5 4')
-    + polyline([direct, current.split], project, gapColor, 1.8, '2 3')
-    + dot(start, project, ink, 4) + label(start, project, 's', ink, -12, 13)
-    + dot(current.middle, project, splitColor, 4) + label(current.middle, project, 'u', splitColor, 4, -7)
-    + dot(reference, project, blue, 4) + label(reference, project, say('Heun', 'Heun'), blue, -29, -10)
-    + dot(direct, project, modelColor, 4.5) + label(direct, project, say('One call', '한 번'), modelColor, 6, -8)
-    + dot(current.split, project, splitColor, 4.5) + label(current.split, project, say('Two calls', '두 번'), splitColor, 6, 15);
+  const extent = Math.max(.15, ...limits.map(([lo, hi]) => (hi - lo) * .51));
+  const camera = G.camera({ bound: 1.22, height: 2.7, width: 660, pixels: 392, yaw: 32, tilt: 25 });
+  const project = ([x, y, time]) => camera([(x - center[0]) / extent, (y - center[1]) / extent, 2.7 * (time - s) / (t - s)]);
+  const slab = time => [[-1.18,-1.18],[1.18,-1.18],[1.18,1.18],[-1.18,1.18],[-1.18,-1.18]]
+    .map(([x, y]) => [center[0] + x * extent, center[1] + y * extent, time]);
+  const initial = [...start, s];
+  const directEnd = [...direct, t];
+  const splitEnd = [...current.split, t];
+  const mid = [...current.middle, current.u];
+  const fractional = (current.u - s) / (t - s) * (guide.length - 1);
+  const base = Math.floor(fractional);
+  const ratio = fractional - base;
+  const referenceMid = guide[base].map((value, i) => value + ratio * (guide[base + 1][i] - value));
+  const midError = distance(referenceMid, current.middle);
+  const shiftedMid = [...referenceMid, current.u];
+  const finalReference = [...reference, t];
+
+  let svg = '<rect x="22" y="9" width="616" height="368" rx="6" fill="#f8fbfd" stroke="#e3ebef"/>';
+  svg += polyline(slab(s), project, '#c7d5df', 1)
+    + polyline(slab(t), project, '#98b6c7', 1.3)
+    + polyline(slab(current.u), project, '#9eb7c5', 1.2, '4 4');
+  for (const p of slab(s).slice(0, 4)) {
+    svg += polyline([p, [p[0], p[1], t]], project, '#d8e4eb', 1);
+  }
+  svg += polyline(path, project, blue, 3.4)
+    + polyline([initial, directEnd], project, modelColor, 2.2)
+    + polyline([initial, mid, splitEnd], project, splitColor, 2.2, '5 4')
+    + polyline([mid, shiftedMid], project, '#8f9ea9', 1.6, '2 3')
+    + polyline([directEnd, splitEnd], project, gapColor, 2, '2 3')
+    + dot(initial, project, ink, 4) + label(initial, project, 's', ink, -17, 11)
+    + dot(mid, project, splitColor, 4.3) + dot(shiftedMid, project, blue, 3.5)
+    + label(slab(current.u)[1], project, 'u = ' + fmt(current.u, 2), splitColor, 6, 6)
+    + label(slab(t)[1], project, 't', ink, 6, -9)
+    + label(slab(s)[1], project, 'x₁', ink, 6, 5)
+    + label(slab(s)[3], project, 'x₂', ink, -15, 9)
+    + dot(finalReference, project, blue, 4.6)
+    + dot(directEnd, project, modelColor, 4.2)
+    + dot(splitEnd, project, splitColor, 4.3);
   byId('learned-compose-graph').innerHTML = svg;
+  endpointInset('learned-compose-inset', reference, [[direct, modelColor], [current.split, splitColor]],
+    [direct, ...series.map(row => row.split)]);
   byId('learned-compose-errors').innerHTML = metricMarkup([
     [say('Direct endpoint error', '한 번 예측 오차'), fmt(directError, 4)],
     [say('Split endpoint error', '두 번 예측 오차'), fmt(current.error, 4)],
+    [say('Intermediate error', '중간점 예측 오차'), fmt(midError, 4)],
     [say('Gap between predictions', '두 예측 사이 거리'), fmt(current.gap, 4)]
   ]);
   const yMax = Math.max(.02, Math.ceil(Math.max(directError, current.error, current.gap,

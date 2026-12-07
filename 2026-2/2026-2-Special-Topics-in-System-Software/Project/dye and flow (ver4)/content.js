@@ -31,8 +31,7 @@
     [8, 'Measure how much probability crosses the edges of a region.', '영역의 각 변을 지나는 확률 흐름과 질량 변화를 대조한다.'],
     [5, 'Track which endpoint belongs to each input.', '출발점마다 어느 끝점에 닿는지 따로 본다.'],
     [6, 'Predict where a new input arrives without integrating through each intermediate point.', '적분으로 중간 위치를 매번 계산하지 않고 새 입력의 도착점을 예측한다.'],
-    [9, 'Compare one prediction with two successive calls to the same model.', '같은 모델을 한 번 적용한 결과와 두 번 이어 적용한 결과를 비교한다.'],
-    [7, 'Compare dye concentration and tracer endpoints with and without rotation.', '회전을 더했을 때 물감 농도와 추적점의 도착 위치를 비교한다.']
+    [9, 'Compare one prediction with two successive calls to the same model.', '같은 모델을 한 번 적용한 결과와 두 번 이어 적용한 결과를 비교한다.']
   ];
   document.querySelector('.roadmap').innerHTML = overview
     .map(([i, en, kr]) => `<li>${link(sections[i])}<small>${say(en, kr)}</small></li>`).join('');
@@ -95,6 +94,11 @@
       <span class="residual">${say('Euler · 1 field evaluation', 'Euler · 속도장 1회 평가')}</span>
       <span class="learned">${say('Learned mean · 1 model evaluation', '학습된 평균 속도 · 모델 1회 평가')}</span></p>
       <p id="mean-flow-result" class="readout"></p>
+      <div class="prediction-evidence"><div>
+        ${figure('mean-flow-inset',say('Zoom around the Heun endpoint','Heun 기준점 주변 확대'),'0 0 480 252')}
+      </div><div>
+        ${figure('mean-flow-history',say('Endpoint error as the interval grows','이동 구간 길이에 따른 끝점 오차'),'0 0 660 185')}
+      </div></div>
       <p class="caption">${say('The frozen model uses 2,800 training examples and 280 radial basis functions. Endpoint RMSE is aggregated over 48 intervals from 12 held-out starts.', '고정된 모델은 학습 예제 2,800개와 방사 기저 함수 280개를 사용한다. 끝점 RMSE는 별도 시작점 12개에서 고른 검증 구간 48개를 합산해 계산한다.')}</p>
       <table class="endpoint-summary"><caption>${say('Endpoint RMSE across the held-out cases', '검증 사례 전체의 끝점 RMSE')} · n = ${MeanFlowWeights.metrics.count}</caption>
         <thead><tr><th scope="col">${say('Euler, one step','Euler 한 스텝')}</th><th scope="col">${say('Learned mean','학습된 평균 속도')}</th></tr></thead>
@@ -422,10 +426,12 @@
   }
 
   byId('geometry-section').insertAdjacentHTML('afterend', `<section id="flux-section">
-    ${heading(8, say('The field from Section 2 gives a quantitative prediction: the rate at which mass leaves a rectangle equals the outward flux through its four edges.', '2번에서 구한 속도장으로 사각형 안의 확률 질량이 얼마나 빨리 줄어드는지 예측할 수 있다. 네 변의 순유출을 합하면 그 변화율이 나온다.'))}
+    ${heading(8, say('Use the velocity field from Section 2 to move the particles. When more probability flows out of the rectangle than in, the probability mass inside drops.', '2번의 속도장을 따라 입자를 움직인다. 사각형으로 들어오는 확률보다 나가는 확률이 많으면, 내부의 확률 질량이 줄어든다.'))}
     <div class="figure-layout">
       <div class="figure-visuals">
-        ${figure('flux-graph', say('Net flow across each edge of a fixed rectangle', '사각형 네 변에서의 순흐름'), '0 0 660 360')}
+        ${figure('flux-graph', say('Particles entering and leaving the rectangle', '사각형 안으로 들어오고 밖으로 나가는 입자'), '0 0 660 400')}
+        <p class="graph-note">${say('Blue trails enter the rectangle and red trails leave it. The four arrows show the net flux at each edge. Compare their signed sum with the slope of the mass curve below.', '파란 궤적은 사각형 안으로 들어오고, 빨간 궤적은 밖으로 나간다. 네 화살표의 숫자를 부호까지 더한 뒤, 아래 질량 그래프의 기울기와 부호가 반대인지 확인해 보자.')}</p>
+        <p class="readout" id="flux-particles"></p>
         <div class="controls">
           ${range('flux-time', say('Generation time', '생성 시각'), .06, .94, .01, .60)}
           ${range('flux-x', say('Region center x', '영역 중심 x'), -1, 1, .01, -.36)}
@@ -438,7 +444,7 @@
       <div class="figure-notes">
         <h3>${say('Mass balance for a fixed region', '고정된 영역의 질량 수지')}</h3>
         ${equation('mass-balance','<mfrac><mrow><mi>d</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mo>∫</mo><mi>A</mi></msub><msub><mi>p</mi><mi>t</mi></msub><mi>d</mi><mi>x</mi><mo>=</mo><mo>−</mo><msub><mo>∮</mo><mrow><mo>∂</mo><mi>A</mi></mrow></msub><msub><mi>p</mi><mi>t</mi></msub><msub><mi>v</mi><mi>t</mi></msub><mo>·</mo><mi>n</mi><mi>d</mi><mi>S</mi>')}
-        <p class="key-point">${say('Each arrow represents the net flux integrated along an entire edge. The mass derivative is computed separately by differencing integrals of the analytic density. Their difference checks the continuity equation numerically.', '각 화살표는 변 전체를 적분한 순흐름이다. 질량 변화율은 해석적 밀도를 적분한 뒤 시간 차분으로 독립적으로 계산한다. 두 값의 차이로 연속 방정식을 수치적으로 확인한다.')}</p>
+        <p class="key-point">${say('A is the rectangle, pₜ is the density, vₜ is the velocity from Section 2, and n is the outward unit normal. The balance check compares the four edge integrals with a separate finite difference of the mass inside A. Both use the analytic density.', 'A는 사각형, pₜ는 확률 밀도, vₜ는 2번의 속도장, n은 경계의 바깥쪽 단위 법선이다. 네 변에서 적분한 순유출과 A 내부 질량을 시간 차분해 구한 변화율을 비교한다. 두 계산 모두 해석적 밀도를 사용한다.')}</p>
         <p class="key-point">${say('Move the rectangle to compare a different region. Both calculations and the time-history curve keep the chosen region fixed.', '사각형을 옮기면 다른 영역을 비교할 수 있다. 두 계산과 아래 시간 곡선은 선택한 사각형을 고정한 상태에서 구한다.')}</p>
         <p class="key-point">${say('This balance only constrains net flux, so the final dye experiment asks which velocity components can leave the concentration unchanged.', '이 식이 제한하는 것은 경계의 순흐름이다. 마지막 물감 예제에서는 어떤 속도 성분을 더해도 농도가 변하지 않는지 확인한다.')}</p>
       </div>
@@ -449,14 +455,19 @@
     ${heading(9, say('Use the model from Section 5 twice: its first predicted endpoint becomes the input to the second prediction. Compare that result with a single call over the full interval.', '5번의 모델을 두 번 적용한다. 첫 예측의 도착점을 두 번째 예측의 입력으로 넣고, 전체 구간을 한 번에 예측한 결과와 비교한다.'))}
     <div class="figure-layout">
       <div class="figure-visuals">
-        ${figure('learned-compose-graph',say('Direct and split predictions from the same start','같은 출발점에서 한 번과 두 번으로 예측한 결과'),'0 0 660 330')}
+        ${figure('learned-compose-graph',say('Direct and split predictions in space–time','시공간에서 보는 한 번 예측과 두 번 예측'),'0 0 660 392')}
+        <p class="graph-note">${say('Height is time. At u, the gray dashed route reaches the state used for its second prediction. The short connector to the blue reference shows how far that input has shifted.', '높이는 시간이다. 회색 점선이 평면 u에 닿는 점이 두 번째 예측의 입력이다. 그 점에서 파란 기준 경로까지의 짧은 선이 중간 예측 오차를 보여준다.')}</p>
         <label for="compose-u">${say('Intermediate time u','중간 시각 u')} <output id="compose-u-value" for="compose-u"></output>
           <input id="compose-u" type="range" min=".21" max=".65" step="any" value=".43">
         </label>
         <p class="caption"><span class="blue">${say('Fine Heun reference','정밀 Heun 기준')}</span> · <span class="learned">${say('One model call','모델 1회')}</span> · <span class="residual">${say('Two model calls','모델 2회')}</span></p>
         <p class="readout" id="learned-compose-case"></p>
         <div class="metric-strip" id="learned-compose-errors"></div>
-        ${figure('learned-compose-history',say('Errors as the split time moves','중간 시각에 따른 세 오차'),'0 0 660 185')}
+        <div class="prediction-evidence"><div>
+          ${figure('learned-compose-inset',say('Endpoint separation on the final time slice','마지막 시간 단면에서 끝점 차이 확대'),'0 0 480 252')}
+        </div><div>
+          ${figure('learned-compose-history',say('Errors as the split time moves','중간 시각에 따른 세 오차'),'0 0 660 185')}
+        </div></div>
       </div>
       <div class="figure-notes">
         <h3>${say('Accuracy and consistency answer different questions','기준점 정확도와 두 예측의 일치 정도')}</h3>

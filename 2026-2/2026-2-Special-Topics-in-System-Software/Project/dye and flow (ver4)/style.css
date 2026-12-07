@@ -20,7 +20,7 @@
   .project-layout .eyebrow { margin-top: 25px; }
 }
 
-.roadmap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.roadmap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .roadmap li { position: relative; line-height: 1.5; padding-right: 10px; }
 .roadmap li:not(:last-child)::after { content: "→"; position: absolute; top: 0; right: -10px; color: var(--blue-ink); }
 .roadmap a { font-weight: 640; }
@@ -250,6 +250,25 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 #heun-composition { margin: 12px 0 18px; }
 #flux-section .lab-manual, #learned-composition .lab-manual { margin-top: 14px; }
 @media (min-width: 601px) {
-  .roadmap { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .roadmap li:nth-child(4)::after { content: none; }
+  .roadmap li:nth-child(3)::after { content: none; }
 }
+
+#mean-flow-inset, #mean-flow-history, #learned-compose-inset {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: 14px;
+}
+.prediction-evidence {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: 12px;
+  margin: 10px 0 14px;
+}
+.prediction-evidence article { min-width: 0; }
+.prediction-evidence h3 { margin-bottom: 5px; }
+@media (max-width: 540px) {
+  .prediction-evidence { grid-template-columns: minmax(0, 1fr); }
+}
+
+.prediction-evidence svg { font-size: 17px; }
