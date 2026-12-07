@@ -99,7 +99,7 @@
       ${equation('join','<msub><mi>Φ</mi><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>=</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo>')}
     </div>
     <div class="mean-flow-comparison">
-      <h3>${say('A local tangent and a finite-time displacement', '순간 속도로 한 걸음 이동한 점과 실제 도착점')}</h3>
+      <h3>${say('A local tangent and a finite-time displacement', '순간 속도로 한 스텝 이동한 점과 정밀 적분의 도착점')}</h3>
       <p class="graph-note">${say('Extend the initial tangent over the whole interval, then compare it with the chord to the reference endpoint.', '출발점의 접선을 구간 전체로 연장한 끝점과 정밀 적분으로 얻은 도착점을 비교한다.')}</p>
       <div class="mean-flow-controls">${range('mean-end',say('End time t','도착 시각 t'),.1,.95,.01,.95)}
        <button type="button" id="mean-curved-sample">${say('Select a curved path', '굽은 경로 예시')}</button></div>
@@ -112,7 +112,7 @@
     <div class="equation mean-flow-equation"><math display="block"><mrow data-term="mean-flow">
       <mover><mi>v</mi><mo>¯</mo></mover><mo>=</mo><mfrac><mrow><msub><mi>x</mi><mi>t</mi></msub><mo>−</mo><msub><mi>x</mi><mi>s</mi></msub></mrow><mrow><mi>t</mi><mo>−</mo><mi>s</mi></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><mi>t</mi><mo>−</mo><mi>s</mi></mrow></mfrac><msubsup><mo>∫</mo><mi>s</mi><mi>t</mi></msubsup><msub><mi>v</mi><mi>r</mi></msub><mo>(</mo><msub><mi>x</mi><mi>r</mi></msub><mo>)</mo><mo>𝑑</mo><mi>r</mi>
     </mrow></math></div>
-    <p class="map-purpose">${say('The red chord is computed from the reference endpoint. Mean Flow instead learns to predict this average velocity from the starting state and the two times. In the limit t → s, the average tends to the instantaneous field used in Flow Matching.', '빨간 현은 기준 도착점에서 계산했다. Mean Flow는 시작 상태와 두 시각을 입력으로 이 구간 평균 속도를 직접 예측하도록 학습한다. t가 s로 가까워지면 평균 속도는 Flow Matching의 순간 속도장에 수렴한다.')}</p>
+    <p class="map-purpose mean-flow-purpose">${say('The red chord is computed from the reference endpoint. Mean Flow instead learns to predict this average velocity from the starting state and the two times. In the limit t → s, the average tends to the instantaneous field used in Flow Matching.', '빨간 현은 기준 도착점에서 계산했다. Mean Flow는 시작 상태와 두 시각을 입력으로 이 구간 평균 속도를 직접 예측하도록 학습한다. t가 s로 가까워지면 평균 속도는 Flow Matching의 순간 속도장에 수렴한다.')}</p>
     <h3 class="map-composition-title">${say('Composition check for the same velocity field', '같은 속도장에서의 구간 합성 검증')}</h3>
     <div class="controls">${range('split',say('Intermediate time u','중간 시각 u'),.08,.92,.01,.46)}
       <label for="budget">${say('Heun steps (field evaluations)','Heun 스텝 수 (평가 횟수)')}
@@ -134,10 +134,22 @@
     <div class="section-heading"><span class="number">${extension}</span><div><h2>${say(sections[7][1], sections[7][2])}</h2>
       <p>${say('The same dye drop ties together the four comparisons above. One replay advances through shared concentration, average velocity, two tracer endpoints, and the two halves of the rotating path.', '앞에서 비교한 내용을 물감 한 방울에 적용한다. 재생하면 같은 농도, 두 회전의 평균 속도, 추적점의 서로 다른 도착 위치, 회전 경로의 두 구간을 순서대로 보여준다.')}</p></div></div>
     <figure class="dye-tank">
-      <figcaption><strong>${say('Dye in flowing water', '흐르는 물에 떨어뜨린 물감')} <output id="dye-tank-time"></output></strong>
+      <figcaption><strong>${say('Flow tank viewed from the side', '흐름 수조의 옆면')} <output id="dye-tank-time"></output></strong>
         <span>${say('Numerical dye transport under a prescribed downward flow with vortices and diffusion. The comparison below switches to radial symmetry to isolate rotation.', '아래 방향 흐름에 소용돌이를 더하고, 확산과 함께 물감 농도가 어떻게 바뀌는지 수치적으로 계산한다. 이어지는 비교에서는 회전의 효과만 확인할 수 있도록 원형 대칭 모형을 사용한다.')}</span>
         <math><mrow><msub><mo>∂</mo><mi>t</mi></msub><mi>c</mi><mo>+</mo><mi>u</mi><mo>·</mo><mo>∇</mo><mi>c</mi><mo>=</mo><mi>D</mi><msup><mo>∇</mo><mn>2</mn></msup><mi>c</mi></mrow></math></figcaption>
-      <canvas id="dye-tank" width="300" height="104" role="img" aria-label="${say('Simulated dye concentration spreading in water','물속에서 물감이 퍼지는 농도 모의실험')}"></canvas>
+      <div class="tank-toolbar"><button id="tank-replay" type="button" aria-controls="dye-tank">${say('Replay dye release', '물감 투입 다시 보기')}</button></div>
+      <div class="tank-diagram">
+        <div class="tank-air" aria-hidden="true">
+          <span class="tank-nozzle"></span><span class="tank-inlet-label">${say('Dye inlet', '물감 투입점')}</span>
+        </div>
+        <div class="tank-water">
+          <canvas id="dye-tank" width="300" height="104" role="img"
+            aria-label="${say('Side-view dye concentration inside the tank','수조 옆면에 보이는 물감 농도')}"></canvas>
+          <span class="tank-surface-label">${say('Water surface', '수면')}</span>
+          <span class="tank-direction">${say('Downward flow','물의 흐름')} <span aria-hidden="true">↓</span></span>
+        </div>
+        <div class="tank-bottom">${say('Observation window · concentration is mapped to blue intensity','수조 관측 영역 · 물감 농도가 높을수록 진한 파랑')}</div>
+      </div>
     </figure>
     <p class="worked-setup"><strong>${say('Example parameters', '계산 설정')}</strong>
       <math><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mi>t</mi><mo>,</mo><mspace width=".5em"></mspace><mi>D</mi><mo>=</mo><mn>½</mn><mo>,</mo><mspace width=".5em"></mspace><mi>x</mi><mo>=</mo><mo>(</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>)</mo><mo>,</mo><mspace width=".5em"></mspace><mi>ω</mi><mo>=</mo><mi>π</mi><mo>/</mo><mn>2</mn></math>
@@ -212,8 +224,8 @@
       'A permutation preserves the output point set. The highlighted arrow tracks the endpoint assigned to one input.',
       '순열은 출력 점 집합을 보존한다. 강조된 화살표는 선택한 입력에 배정된 끝점을 가리킨다.'],
     ['flow-map',
-      'The exact routes coincide by ODE uniqueness. The two Heun runs share a budget but use different grids.',
-      '정확한 ODE에서는 해의 유일성으로 두 경로가 같다. 두 Heun 근사는 같은 평가 예산을 서로 다른 격자에 쓴다.']
+      'First compare a one-step tangent with the displacement along the ODE. Then keep the endpoint time fixed and compare integrating directly or through an intermediate time.',
+      '먼저 출발점의 속도로 한 번 이동한 결과와 ODE를 따라 이동한 결과를 비교한다. 이어 도착 시각을 고정한 채 구간을 한 번에 적분하거나 중간 시각에서 나눠 적분한다.']
   ];
 
   function details(label, nodes) {
@@ -281,6 +293,7 @@
       if (node === heading) continue;
       if (supplemental[id] && node.matches(supplemental[id])) plots.push(node);
       else if (node.matches('.equation, .equations, .map-legend, .map-purpose')) side.append(node);
+      else if (node.matches('.map-error-legend')) visuals.append(node);
       else if (node.matches('.caption, .note, .reading-guide, .math-reading, .concept-introduction, .text-pair')) more.push(node);
       else visuals.append(node);
     }
@@ -328,6 +341,40 @@
       section.append(derivation);
     }
   }
+
+  // Present the two distinct flow-map questions with their own formulas and charts.
+  const flow = byId('flow-map');
+  const compositionLayout = flow.querySelector('.figure-layout');
+  const visual = compositionLayout.querySelector('.figure-visuals');
+  const side = compositionLayout.querySelector('.figure-notes');
+  const mean = visual.querySelector('.mean-flow-comparison');
+  const meanBlock = document.createElement('div');
+  meanBlock.className = 'flow-experiment';
+  const meanTitle = mean.querySelector('h3');
+  meanTitle.className = 'flow-experiment-title';
+  meanBlock.append(meanTitle);
+  const meanLayout = document.createElement('div');
+  meanLayout.className = 'figure-layout';
+  mean.classList.add('figure-visuals');
+  const meanNotes = document.createElement('div');
+  meanNotes.className = 'figure-notes';
+  meanNotes.innerHTML = `<h3>${say('Average velocity along the trajectory', '경로를 따라 계산한 구간 평균 속도')}</h3>
+    <p class="key-point">${say('The gold line extends only the initial tangent. The red line joins the start to the reference endpoint.', '황토색 선은 출발점의 접선을 연장한 것이다. 빨간 선은 출발점과 정밀 적분으로 구한 끝점을 잇는다.')}</p>`;
+  meanNotes.append(side.querySelector('.mean-flow-equation'), side.querySelector('.mean-flow-purpose'));
+  meanLayout.append(mean, meanNotes);
+  meanBlock.append(meanLayout);
+  compositionLayout.before(meanBlock);
+
+  const compositionBlock = document.createElement('div');
+  compositionBlock.className = 'flow-experiment';
+  const compositionTitle = visual.querySelector('.map-composition-title');
+  compositionTitle.className = 'flow-experiment-title';
+  compositionLayout.before(compositionBlock);
+  compositionBlock.append(compositionTitle, compositionLayout);
+  const errors = document.createElement('div');
+  errors.className = 'flow-error-chart';
+  errors.append(byId('map-errors').closest('article'), visual.querySelector('.map-error-legend'));
+  compositionBlock.append(errors);
 
   const graphNotes = {
     'density-surface': ['At the chosen time, peaks mark regions of high analytic probability density. Height here measures density.', '봉우리일수록 선택한 시각의 해석적 확률 밀도가 높다. 이 그림에서 높이는 밀도다.'],

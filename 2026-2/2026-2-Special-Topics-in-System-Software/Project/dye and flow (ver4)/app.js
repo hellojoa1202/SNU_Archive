@@ -67,13 +67,23 @@ function drawMeanFlow(start) {
   const center = limits.map(([lo, hi]) => (lo + hi) / 2);
   const scale = Math.min(475 / Math.max(.18, limits[0][1] - limits[0][0]), 201 / Math.max(.18, limits[1][1] - limits[1][0]));
   const project = ([x, y]) => [350 + scale * (x - center[0]), 143 - scale * (y - center[1])];
-  const line = (from, to, color, dash) => polyline([from, to], project, color, 2, dash);
-  byId('mean-flow-curve').innerHTML = polyline(samples, project, blue, 4)
+  const line = (from, to, color, dash, width = 2) => polyline([from, to], project, color, width, dash);
+  const frame = '<rect x="36" y="12" width="628" height="254" rx="4" fill="#fafcfd" stroke="#e1e9ed"/>';
+  const grid = [1, 2, 3, 4].map(i =>
+    '<path d="M' + (36 + i * 628 / 5) + ',12 V266 M36,' + (12 + i * 254 / 5) + ' H664" stroke="#eaf0f3" fill="none"/>'
+  ).join('');
+  const [ex, ey] = project(euler);
+  const [tx, ty] = project(end);
+  const close = Math.hypot(ex - tx, ey - ty) < 50;
+  byId('mean-flow-curve').innerHTML = frame + grid + '<text x="654" y="286" text-anchor="end" fill="#5b6b76">x₁</text>'
+    + '<text x="19" y="28" fill="#5b6b76">x₂</text>'
+    + polyline(samples, project, blue, 4)
     + line(start, euler, '#8a640a', '4 5') + line(start, end, red, '')
+    + line(end, euler, '#647985', '2 4', 1.2)
     + dot(start, project, ink, 4) + dot(end, project, red, 4) + dot(euler, project, '#8a640a', 4)
     + label(start, project, 'xₛ', ink, -22, -8)
-    + label(end, project, 'xₜ', red, 8, -13)
-    + label(euler, project, say('one Euler step', 'Euler 한 스텝'), '#8a640a', 8, 16);
+    + label(end, project, 'xₜ', red, close ? -24 : 8, -12)
+    + label(euler, project, say('Euler endpoint', 'Euler 끝점'), '#8a640a', ex > 542 ? -96 : 8, close ? 19 : 16);
   const difference = Math.hypot(...end.map((x, i) => x - euler[i]));
   byId('mean-flow-result').textContent = `#${byId('particle').value} · ${say('Mean velocity', '구간 평균 속도')} = (${mean.map(x => fmt(x)).join(', ')}) · ${say('one-step endpoint error', '한 스텝의 끝점 오차')} = ${difference.toExponential(2)}`;
 }
@@ -538,13 +548,38 @@ function drawDyeTank(progress) {
   for (let i = 0; i < gridSize; i++) {
     const optical = 1 - Math.exp(-4.2 * concentration[i]);
     const offset = 4 * i;
-    pixels[offset] = 249 - 224 * optical;
-    pixels[offset + 1] = 252 - 149 * optical;
+    pixels[offset] = 236 - 211 * optical;
+    pixels[offset + 1] = 248 - 145 * optical;
     pixels[offset + 2] = 254 - 82 * optical;
     pixels[offset + 3] = 255;
   }
   tankContext.putImageData(tankFrame, 0, 0);
 }
+
+const tankReplay = byId('tank-replay');
+let tankReplayFrame = 0;
+
+function stopTankReplay() {
+  if (tankReplayFrame) cancelAnimationFrame(tankReplayFrame);
+  tankReplayFrame = 0;
+  tankReplay.textContent = say('Replay dye release', '물감 투입 다시 보기');
+  tankReplay.setAttribute('aria-pressed', 'false');
+}
+
+tankReplay.addEventListener('click', () => {
+  if (tankReplayFrame) return stopTankReplay();
+  pauseSynthesis();
+  tankReplay.textContent = say('Pause dye release', '물감 장면 멈춤');
+  tankReplay.setAttribute('aria-pressed', 'true');
+  const start = performance.now();
+  function frame(now) {
+    const t = Math.min(1, (now - start) / 5500);
+    drawDyeTank(t);
+    if (t < 1) tankReplayFrame = requestAnimationFrame(frame);
+    else stopTankReplay();
+  }
+  tankReplayFrame = requestAnimationFrame(frame);
+});
 
 function drawSynthesis(stage, progress) {
   currentProgress = progress;
@@ -601,6 +636,7 @@ for (const [i, title] of synthesisTitles.entries()) {
   step.textContent = `${i + 1}. ${title}`;
   step.addEventListener('click', () => {
     pauseSynthesis();
+    stopTankReplay();
     drawSynthesis(i, 1);
   });
   synthesisSteps.append(step);
@@ -608,6 +644,7 @@ for (const [i, title] of synthesisTitles.entries()) {
 
 synthesisPlay.addEventListener('click', () => {
   if (synthesisFrame) return pauseSynthesis();
+  stopTankReplay();
   synthesisTime = 0;
   drawSynthesis(0, 0);
   synthesisPlay.textContent = say('Pause synthesis', '재생 멈춤');
@@ -623,9 +660,13 @@ synthesisPlay.addEventListener('click', () => {
   synthesisFrame = requestAnimationFrame(frame);
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pauseSynthesis();
+  if (document.hidden) {
+    pauseSynthesis();
+    stopTankReplay();
+  }
 });
 pauseSynthesis();
+stopTankReplay();
 drawSynthesis(0, 0);
 
 const pageHeader = document.querySelector('.project-header');
