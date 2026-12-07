@@ -228,3 +228,28 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 .endpoint-summary caption { text-align: left; color: #495866; margin-bottom: 4px; }
 .endpoint-summary td, .endpoint-summary th { border-bottom: 1px solid var(--line); padding: 4px 14px 4px 0; }
 .endpoint-summary td { font-variant-numeric: tabular-nums; }
+
+#flux-graph, #flux-history, #learned-compose-graph, #learned-compose-history {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: 14px;
+}
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 6px;
+  margin: 7px 0 14px;
+}
+.metric-strip div { background: #f3f7fa; padding: 6px 8px; font-size: 11px; }
+.metric-strip span, .metric-strip strong { display: block; }
+.metric-strip span { color: #526a7b; }
+.metric-strip strong { color: var(--ink); font-size: 13px; font-variant-numeric: tabular-nums; }
+#learned-composition .learned { color: #74458b; }
+#learned-composition .residual { color: #586a75; }
+#heun-composition { margin: 12px 0 18px; }
+#flux-section .lab-manual, #learned-composition .lab-manual { margin-top: 14px; }
+@media (min-width: 601px) {
+  .roadmap { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .roadmap li:nth-child(4)::after { content: none; }
+}

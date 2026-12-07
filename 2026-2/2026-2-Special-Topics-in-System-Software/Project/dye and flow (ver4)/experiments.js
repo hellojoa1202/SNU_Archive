@@ -30,7 +30,33 @@
     return { direct, first, second, firstBudget };
   }
 
-  const api = { dyeDensity, dyeMap, compareMaps };
+  function integrateSimpson(fn, from, to, segments = 24) {
+    const h = (to - from) / segments;
+    let sum = fn(from) + fn(to);
+    for (let i = 1; i < segments; i++) sum += (i % 2 ? 4 : 2) * fn(from + i * h);
+    return sum * h / 3;
+  }
+
+  function rectangleMass({ left, right, bottom, top }, t, density) {
+    return integrateSimpson(x => integrateSimpson(y => density([x, y], t), bottom, top), left, right);
+  }
+
+  function rectangleBudget(region, t, density, velocity) {
+    const { left, right, bottom, top } = region;
+    const current = (x, y, axis) => density([x, y], t) * velocity([x, y], t)[axis];
+    // Counterclockwise edge order; the first and third normals point in ±x.
+    const flux = [
+      integrateSimpson(y => current(right, y, 0), bottom, top),
+      integrateSimpson(x => current(x, top, 1), left, right),
+      -integrateSimpson(y => current(left, y, 0), bottom, top),
+      -integrateSimpson(x => current(x, bottom, 1), left, right)
+    ];
+    const h = .0001;
+    const change = (rectangleMass(region, t + h, density) - rectangleMass(region, t - h, density)) / (2 * h);
+    return { flux, change, mass: rectangleMass(region, t, density) };
+  }
+
+  const api = { dyeDensity, dyeMap, compareMaps, rectangleMass, rectangleBudget };
   if (typeof module === 'undefined') root.FlowExperiments = api;
   else module.exports = api;
 })(globalThis);

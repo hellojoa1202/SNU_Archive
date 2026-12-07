@@ -60,3 +60,14 @@ test('rotated radial scenarios preserve density and the endpoint gap matches the
     assert.ok(distance(composed, rotated) < 1e-14);
   }
 });
+
+test('rectangle mass change agrees with outward flux for the Gaussian probability flow', () => {
+  const { rectangleBudget } = require('./experiments');
+  const { density, velocity } = require('../light traces (ver3)/model');
+  for (const [left, bottom, t] of [[-.65, -.5, .3], [.05, -.8, .7], [-.75, .15, .91]]) {
+    const region = { left, right: left + 1, bottom, top: bottom + .85 };
+    const result = rectangleBudget(region, t, density, velocity);
+    assert.ok(result.mass > 0 && result.mass < 1);
+    assert.ok(Math.abs(result.change + result.flux.reduce((a, b) => a + b, 0)) < 2e-5);
+  }
+});

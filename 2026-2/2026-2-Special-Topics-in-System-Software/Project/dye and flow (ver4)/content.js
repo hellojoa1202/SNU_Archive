@@ -12,11 +12,13 @@
     ['cost-section', 'Euler and Heun at equal evaluation counts', '같은 평가 횟수에서의 Euler·Heun 비교'],
     ['map-section', 'Reassigning the same endpoints to different inputs', '같은 도착점을 서로 다른 출발점에 배정'],
     ['flow-map', 'One-step endpoint prediction with a mean velocity', '구간 평균 속도로 한 번에 도착점 예측'],
-    ['dye', 'Concentration and tracer paths of a rotating dye drop', '회전하는 물감의 농도와 추적 입자 경로']
+    ['dye', 'Concentration and tracer paths of a rotating dye drop', '회전하는 물감의 농도와 추적 입자 경로'],
+    ['flux-section', 'Probability mass crossing a boundary', '경계를 드나드는 확률 질량'],
+    ['learned-composition', 'One prediction versus two composed predictions', '한 번의 예측과 두 구간 예측의 합성']
   ];
   const link = ([id, en, kr]) => `<a href="#${id}">${say(en, kr)}</a>`;
   byId('contents').setAttribute('aria-label', say('Contents', '목차'));
-  const mainSections = [1, 2, 5, 6, 7];
+  const mainSections = [1, 2, 8, 5, 6, 9, 7];
   const extension = say('Extension', '확장');
   const sectionLabel = i => i === mainSections.length - 1 ? extension : `${i + 1}.`;
   byId('contents').innerHTML = mainSections.map((index, i) => {
@@ -26,8 +28,10 @@
   const overview = [
     [1, 'Compare the two point clouds on a time slice, then follow one particle.', '같은 시간 단면의 점구름을 비교한 뒤 한 입자의 궤적을 따라간다.'],
     [2, 'Average possible velocities at each location.', '같은 위치를 지나는 속도를 평균한다.'],
+    [8, 'Measure how much probability crosses the edges of a region.', '영역의 각 변을 지나는 확률 흐름과 질량 변화를 대조한다.'],
     [5, 'Track which endpoint belongs to each input.', '출발점마다 어느 끝점에 닿는지 따로 본다.'],
     [6, 'Predict where a new input arrives without integrating through each intermediate point.', '적분으로 중간 위치를 매번 계산하지 않고 새 입력의 도착점을 예측한다.'],
+    [9, 'Compare one prediction with two successive calls to the same model.', '같은 모델을 한 번 적용한 결과와 두 번 이어 적용한 결과를 비교한다.'],
     [7, 'Compare dye concentration and tracer endpoints with and without rotation.', '회전을 더했을 때 물감 농도와 추적점의 도착 위치를 비교한다.']
   ];
   document.querySelector('.roadmap').innerHTML = overview
@@ -155,7 +159,7 @@
       <h3>${say('From the tank to the controlled comparison below', '수조에서 바로 아래 네 장면으로')}</h3>
       <ol>
         <li>${say('Blue intensity is the concentration c. The arrows show water velocity u. The marked tracer follows u, while the dye both moves with the water and diffuses.', '파랑의 진하기는 농도 c다. 화살표는 물의 속도 u다. 표시한 추적점은 물의 속도를 따라가고, 물감은 물을 따라 이동하면서 주변으로 확산한다.')}</li>
-        <li>${say('The concentration flux is J = cu − D∇c. This plays the role of pₜvₜ in Section 3: its divergence determines how the density changes.', '농도 흐름은 J = cu − D∇c다. 3번의 pₜvₜ와 같은 역할을 한다. 흐름의 발산이 어느 위치에서 농도가 얼마나 변하는지 결정한다.')}</li>
+        <li>${say('The dye flux J = cu − D∇c enters the same kind of mass balance as the probability current pₜvₜ in Section 3. The outward flux through a region’s boundary determines the change in dye inside it.', '물감 흐름 J = cu − D∇c에는 3번의 확률 흐름 pₜvₜ와 같은 질량 수지식이 적용된다. 영역 경계를 통과하는 순유출로 영역 안의 물감이 얼마나 변하는지 알 수 있다.')}</li>
         <li>${say('The four panels replace the tank current with radial spreading plus an optional rigid rotation. That controlled model isolates a part of the velocity that changes tracer paths while preserving the concentration.', '아래에서는 수조의 복잡한 물길을 반지름 방향 확산과 강체 회전으로 단순화한다. 그 결과 농도는 그대로인데 추적점의 경로를 바꾸는 속도 성분을 따로 확인할 수 있다.')}</li>
       </ol>
     </div>
@@ -237,8 +241,8 @@
       'The vertical coordinate is time. A horizontal slice samples the two clouds at the same solver time.',
       '세로축은 시간이다. 수평 단면은 같은 시각의 두 점구름을 보여준다.'],
     ['geometry-section',
-      'Different endpoint pairs can pass through the same state x at time t. The marginal velocity is their conditional mean given Xₜ = x.',
-      '서로 다른 시작점·끝점 쌍이 시각 t에 같은 위치 x를 지날 수 있다. 주변 속도장은 Xₜ = x가 주어졌을 때 가능한 속도의 조건부 평균이다.'],
+      'Section 1 showed that a density can arise from different paths. To construct one deterministic velocity field, average the velocities of endpoint pairs that can pass through the same state x at time t.',
+      '1번에서는 서로 다른 경로가 같은 분포를 만들 수 있음을 봤다. 그중 결정론적 속도장 하나를 만들기 위해, 시각 t에 위치 x를 지날 수 있는 시작점·끝점 쌍의 속도를 조건부 평균한다.'],
     ['approximation',
       'Bias changes the field. The step size changes the accuracy of the integration.',
       '편향은 속도장을 바꾸고, 스텝 크기는 그 장을 적분하는 정확도를 바꾼다.'],
@@ -246,8 +250,8 @@
       'B is the number of field evaluations. Euler spends one per step and Heun spends two.',
       'B는 속도장 평가 횟수다. 한 스텝에 Euler는 한 번, Heun은 두 번 평가한다.'],
     ['map-section',
-      'A permutation preserves the output point set. The highlighted arrow tracks the endpoint assigned to one input.',
-      '순열은 출력 점 집합을 보존한다. 강조된 화살표는 선택한 입력에 배정된 끝점을 가리킨다.'],
+      'A permutation preserves the output point set. The highlighted arrow tracks the endpoint assigned to one input. The next experiment learns the pairing induced by the ODE.',
+      '순열은 출력 점 집합을 보존한다. 강조된 화살표는 선택한 입력에 배정된 끝점을 가리킨다. 다음 실험에서는 ODE가 정한 원래의 대응을 학습한다.'],
     ['flow-map',
       'A model trained on interval-average velocities predicts an endpoint from the start and two times. Compare its prediction on held-out cases with one Euler step.',
       '구간 평균 속도를 학습한 모델이 시작점과 두 시각만으로 도착점을 예측한다. 학습에 쓰지 않은 사례에서 이 예측을 Euler 한 스텝과 비교한다.']
@@ -395,6 +399,7 @@
 
   const compositionBlock = document.createElement('div');
   compositionBlock.className = 'flow-experiment';
+  compositionBlock.id = 'heun-composition';
   const compositionTitle = visual.querySelector('.map-composition-title');
   compositionTitle.className = 'flow-experiment-title';
   compositionLayout.before(compositionBlock);
@@ -416,6 +421,53 @@
     graph.setAttribute('aria-describedby', id + '-description');
   }
 
+  byId('geometry-section').insertAdjacentHTML('afterend', `<section id="flux-section">
+    ${heading(8, say('The field from Section 2 gives a quantitative prediction: the rate at which mass leaves a rectangle equals the outward flux through its four edges.', '2번에서 구한 속도장으로 사각형 안의 확률 질량이 얼마나 빨리 줄어드는지 예측할 수 있다. 네 변의 순유출을 합하면 그 변화율이 나온다.'))}
+    <div class="figure-layout">
+      <div class="figure-visuals">
+        ${figure('flux-graph', say('Net flow across each edge of a fixed rectangle', '사각형 네 변에서의 순흐름'), '0 0 660 360')}
+        <div class="controls">
+          ${range('flux-time', say('Generation time', '생성 시각'), .06, .94, .01, .60)}
+          ${range('flux-x', say('Region center x', '영역 중심 x'), -1, 1, .01, -.36)}
+          ${range('flux-y', say('Region center y', '영역 중심 y'), -.9, .9, .01, .18)}
+        </div>
+        <p class="caption"><span class="blue">${say('Inward flux', '유입')}</span> · <span class="red">${say('Outward flux', '유출')}</span></p>
+        <div class="metric-strip" id="flux-metrics"></div>
+        ${figure('flux-history', say('Mass inside the current rectangle over time', '현재 사각형 안의 시간별 확률 질량'), '0 0 660 158')}
+      </div>
+      <div class="figure-notes">
+        <h3>${say('Mass balance for a fixed region', '고정된 영역의 질량 수지')}</h3>
+        ${equation('mass-balance','<mfrac><mrow><mi>d</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><msub><mo>∫</mo><mi>A</mi></msub><msub><mi>p</mi><mi>t</mi></msub><mi>d</mi><mi>x</mi><mo>=</mo><mo>−</mo><msub><mo>∮</mo><mrow><mo>∂</mo><mi>A</mi></mrow></msub><msub><mi>p</mi><mi>t</mi></msub><msub><mi>v</mi><mi>t</mi></msub><mo>·</mo><mi>n</mi><mi>d</mi><mi>S</mi>')}
+        <p class="key-point">${say('Each arrow represents the net flux integrated along an entire edge. The mass derivative is computed separately by differencing integrals of the analytic density. Their difference checks the continuity equation numerically.', '각 화살표는 변 전체를 적분한 순흐름이다. 질량 변화율은 해석적 밀도를 적분한 뒤 시간 차분으로 독립적으로 계산한다. 두 값의 차이로 연속 방정식을 수치적으로 확인한다.')}</p>
+        <p class="key-point">${say('Move the rectangle to compare a different region. Both calculations and the time-history curve keep the chosen region fixed.', '사각형을 옮기면 다른 영역을 비교할 수 있다. 두 계산과 아래 시간 곡선은 선택한 사각형을 고정한 상태에서 구한다.')}</p>
+        <p class="key-point">${say('This balance only constrains net flux, so the final dye experiment asks which velocity components can leave the concentration unchanged.', '이 식이 제한하는 것은 경계의 순흐름이다. 마지막 물감 예제에서는 어떤 속도 성분을 더해도 농도가 변하지 않는지 확인한다.')}</p>
+      </div>
+    </div>
+  </section>`);
+
+  byId('dye').insertAdjacentHTML('beforebegin', `<section id="learned-composition">
+    ${heading(9, say('Use the model from Section 5 twice: its first predicted endpoint becomes the input to the second prediction. Compare that result with a single call over the full interval.', '5번의 모델을 두 번 적용한다. 첫 예측의 도착점을 두 번째 예측의 입력으로 넣고, 전체 구간을 한 번에 예측한 결과와 비교한다.'))}
+    <div class="figure-layout">
+      <div class="figure-visuals">
+        ${figure('learned-compose-graph',say('Direct and split predictions from the same start','같은 출발점에서 한 번과 두 번으로 예측한 결과'),'0 0 660 330')}
+        <label for="compose-u">${say('Intermediate time u','중간 시각 u')} <output id="compose-u-value" for="compose-u"></output>
+          <input id="compose-u" type="range" min=".21" max=".65" step="any" value=".43">
+        </label>
+        <p class="caption"><span class="blue">${say('Fine Heun reference','정밀 Heun 기준')}</span> · <span class="learned">${say('One model call','모델 1회')}</span> · <span class="residual">${say('Two model calls','모델 2회')}</span></p>
+        <p class="readout" id="learned-compose-case"></p>
+        <div class="metric-strip" id="learned-compose-errors"></div>
+        ${figure('learned-compose-history',say('Errors as the split time moves','중간 시각에 따른 세 오차'),'0 0 660 185')}
+      </div>
+      <div class="figure-notes">
+        <h3>${say('Accuracy and consistency answer different questions','기준점 정확도와 두 예측의 일치 정도')}</h3>
+        ${equation('learned-join','<msub><mover><mi>Φ</mi><mo>^</mo></mover><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>∘</mo><msub><mover><mi>Φ</mi><mo>^</mo></mover><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>≈</mo><msub><mover><mi>Φ</mi><mo>^</mo></mover><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub>')}
+        <p class="key-point">${say('The exact ODE composes by uniqueness. The fitted regression was supervised on endpoints, so its one-call and two-call predictions can differ. The first prediction in the split route can also move the next input away from the reference trajectory.', '정확한 ODE에서는 해의 유일성으로 합성이 성립한다. 회귀 모델은 끝점을 목표로 학습했으므로 한 번과 두 번의 예측이 다를 수 있다. 두 구간으로 나눌 때 첫 예측의 오차가 다음 구간의 입력에 들어간다.')}</p>
+        <p class="key-point">${say('Vary u and compare the gap between the predictions with each prediction’s error against Heun. The yellow line is the gap, purple is the direct error, and the dashed gray line is the split error.', 'u를 옮기며 두 예측 사이 거리와 각 예측의 Heun 기준 오차를 비교한다. 황토색은 예측 간 거리, 보라색은 한 번 예측의 오차, 회색 점선은 두 번 예측의 오차다.')}</p>
+        <p class="key-point">${say('The initial particle is shared with Section 5. If its selected interval is too short to split into two training-scale durations, the display uses the next eligible end time.', '시작 입자는 5번의 선택을 공유한다. 선택한 시간 구간을 학습 범위의 두 짧은 구간으로 나누기 어려우면, 나눌 수 있는 다음 도착 시각을 사용한다.')}</p>
+      </div>
+    </div>
+  </section>`);
+
   const exposure = byId('exposure');
   const space = byId('space-section');
   space.after(details(say('Additional views · 2D snapshots and projected density', '보조 그림 · 2D 단면과 투영 밀도'), [exposure]));
@@ -423,7 +475,7 @@
   const approximation = byId('approximation');
   const numerical = details(say('Numerical background · field error and integration cost', '수치 적분 배경 · 속도장 오차와 평가 비용'), [approximation, cost]);
   flow.append(numerical);
-  flow.insertBefore(details(say('Composition and numerical error', '구간 합성과 수치 오차'), [compositionBlock]), flow.querySelector(':scope > .derivation') || numerical);
+  byId('learned-composition').append(details(say('Numerical baseline · splitting the Heun integration', '수치 기준 · Heun 적분을 두 구간으로 나누기'), [compositionBlock]));
   document.querySelector('.model-explanation')?.remove();
   mainSections.forEach((index, i) => {
     byId(sections[index][0]).querySelector('.section-heading .number').textContent = sectionLabel(i);
