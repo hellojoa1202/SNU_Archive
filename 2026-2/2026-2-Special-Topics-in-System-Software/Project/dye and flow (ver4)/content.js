@@ -88,7 +88,6 @@
       <p>${say('The dashed plane moves to u and divides the red path into two integrations. The blue path still integrates the full interval on one grid. A change in the tiny endpoint gap measures the effect of changing grids.', '점선 평면이 u로 옮겨가며 빨간 경로의 적분을 두 구간으로 나눈다. 파란 경로는 기존 격자에서 끝까지 적분한다. 두 끝점 사이의 작은 차이는 격자가 달라지면서 생긴다.')}</p>
     </div>
     ${figure('map-errors',say('Endpoint error against a refined reference','정밀 기준과의 끝점 오차'),'0 0 650 225')}
-    <p class="caption map-error-caption">${say('Each budget is applied to both routes for the same particle and u. The reference uses 4,096 Heun field evaluations. A logarithmic scale separates small errors.', '각 평가 횟수에서 같은 입자와 같은 u로 두 경로를 계산한다. 기준점은 Heun으로 속도장을 4,096번 평가해 구했다. 작은 오차를 비교할 수 있도록 세로축을 로그로 표시했다.')}</p>
   </section>
   <section id="dye">
     <div class="section-heading"><span class="number">6.</span><div><h2>${say(sections[7][1], sections[7][2])}</h2>
@@ -231,7 +230,6 @@
       if (node === heading) continue;
       if (supplemental[id] && node.matches(supplemental[id])) plots.push(node);
       else if (node.matches('.equation, .equations, .map-legend')) side.append(node);
-      else if (node.matches('.map-error-caption')) visuals.append(node);
       else if (node.matches('.caption, .note, .reading-guide, .math-reading, .concept-introduction, .text-pair')) more.push(node);
       else visuals.append(node);
     }
@@ -273,31 +271,14 @@
   }
 
   const graphNotes = {
-    sde: ['The marked particle starts at the same point as in the ODE plot. Its position changes with Brownian increments.', '강조된 입자는 ODE 그림과 같은 점에서 출발한다. 브라운 증분에 따라 위치가 달라진다.'],
-    ode: ['The marked particle follows the velocity field from its initial position. Compare the cloud with the SDE at the same time.', '강조된 입자는 출발점에서 속도장을 따라 움직인다. 같은 시각의 SDE 점구름과 비교한다.'],
-    'trail-sde': ['The blue line joins successive positions of the selected SDE particle.', '파란 선은 선택한 SDE 입자가 각 시각에 있었던 위치를 잇는다.'],
-    'trail-ode': ['The red line joins the positions of the same initial particle under the ODE.', '빨간 선은 같은 출발점에서 ODE를 따른 입자의 위치를 잇는다.'],
-    density: ['The two histograms count positions along the horizontal axis. The smooth curve is the analytic reference.', '두 히스토그램은 입자의 가로 좌표를 모은 값이다. 매끄러운 곡선은 해석적 기준 밀도다.'],
-    'space-sde': ['Dots on the dashed plane are SDE positions at one time. The highlighted line follows one particle through the planes.', '점선 평면 위의 점은 한 시각의 SDE 위치다. 강조된 선은 여러 단면을 지나는 입자 하나의 경로다.'],
-    'space-ode': ['The ODE plane is at the same time as the SDE plane. Compare the dot clouds and then the selected paths.', 'ODE 단면은 SDE와 같은 시각이다. 단면의 점구름을 비교한 다음, 강조된 경로를 비교한다.'],
     'density-surface': ['At the chosen time, peaks mark regions of high analytic probability density. Height here measures density.', '봉우리일수록 선택한 시각의 해석적 확률 밀도가 높다. 이 그림에서 높이는 밀도다.'],
-    geometry: ['Moving the observation point changes which conditional paths can pass through that location.', '관측점을 움직이면 그 위치를 지날 수 있는 조건부 경로와 그 비중이 달라진다.'],
     velocity: ['Darker candidate arrows carry more posterior weight. The average arrow coincides with the velocity obtained from the score.', '진한 후보 화살표일수록 사후 가중치가 크다. 평균 화살표는 score로 구한 속도와 겹친다.'],
-    'reference-sde': ['Reference SDE cloud computed with the exact score on the fine grid.', '정확한 score와 촘촘한 격자로 구한 SDE 기준 점구름이다.'],
-    'reference-ode': ['Reference ODE cloud at the same time, starting from the same samples.', '같은 초기 표본으로 계산한 동일 시각의 ODE 기준 점구름이다.'],
-    'error-sde': ['Score bias and step count affect this cloud. Compare it with the SDE reference at the same time.', 'score 편향과 스텝 수가 이 점구름에 반영된다. 같은 시각의 SDE 기준과 비교한다.'],
-    'error-ode': ['Compare the altered ODE with its reference to see how the same bias changes deterministic transport.', '같은 편향이 결정론적 이동에 어떤 영향을 주는지 ODE 기준 그림과 비교한다.'],
     errors: ['The curves measure the gap from the analytic distribution after projecting each cloud onto the horizontal axis.', '두 점구름을 가로축에 투영한 뒤, 해석적 분포와 얼마나 어긋나는지 시간에 따라 보여준다.'],
-    'cost-euler': ['Euler spends one field evaluation per step. The thin lines connect selected points to their refined reference positions.', 'Euler는 스텝당 한 번 평가한다. 가는 선은 일부 표본을 정밀 기준 위치에 연결한다.'],
-    'cost-heun': ['Heun spends two evaluations per step, so the same budget gives half as many steps.', 'Heun은 스텝당 두 번 평가하므로 같은 계산 예산에서 스텝 수가 절반이다.'],
-    'map-teacher': ['The arrow connects the selected input to its original ODE endpoint.', '화살표는 선택한 입력을 원래 ODE 도착점에 연결한다.'],
-    'map-reassigned': ['The dots stay fixed. Changing the assignment moves the tip of the selected input’s arrow to a different dot.', '점구름은 그대로다. 배정을 바꾸면 선택한 입력의 화살표 끝이 다른 점으로 이동한다.'],
-    'map-plot': ['Blue uses one grid. Red restarts at the dashed plane u using the position computed on the first interval.', '파란 선은 격자 하나를 사용한다. 빨간 선은 첫 구간의 도착점을 받아 점선 평면 u에서 적분을 이어간다.'],
-    'map-errors': ['Read the blue and red points at the same NFE. Lower points lie closer to the refined endpoint.', '같은 NFE의 파란 점과 빨간 점을 비교한다. 점이 낮을수록 정밀 기준 끝점과 가깝다.']
+    'map-errors': ['At each evaluation count, a lower point means less error against the refined endpoint. The vertical axis is logarithmic.', '같은 평가 횟수에서 점이 낮을수록 정밀 기준 끝점에 가깝다. 세로축은 로그 눈금이다.']
   };
   for (const [id, note] of Object.entries(graphNotes)) {
     const graph = byId(id);
-    graph.insertAdjacentHTML('afterend', `<p class="graph-note" id="${id}-description">${say(...note)}</p>`);
+    graph.insertAdjacentHTML('beforebegin', `<p class="graph-note" id="${id}-description">${say(...note)}</p>`);
     graph.setAttribute('aria-describedby', id + '-description');
   }
 

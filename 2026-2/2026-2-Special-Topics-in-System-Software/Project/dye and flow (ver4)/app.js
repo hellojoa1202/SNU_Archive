@@ -259,7 +259,7 @@ const synthesisNotes = [
   say('Follow both colored dots from the black starting point. Rotation sends the red dot to a different location.', '검은 출발점에서 두 색의 점을 따라간다. 회전이 더해진 빨간 점은 다른 위치에 도착한다.'),
   say('Height is time. The blue first half ends at u, where the red second half takes over on the same path.', '높이는 시간이다. 파란 첫 구간이 u에서 끝나고, 빨간 둘째 구간이 같은 경로를 이어간다.')
 ];
-synthesis.insertAdjacentElement('afterend', byId('synthesis-graph-description'));
+synthesis.insertAdjacentElement('beforebegin', byId('synthesis-graph-description'));
 synthesis.setAttribute('aria-describedby', 'synthesis-graph-description');
 const q = t => 1 + t;
 const startPoint = [1, 0];
