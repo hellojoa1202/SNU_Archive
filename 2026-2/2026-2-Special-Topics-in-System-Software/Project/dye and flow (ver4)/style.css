@@ -137,9 +137,6 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 }
 .project-layout .figure-visuals .parameter-readout + .readout { margin-top: 2px; }
 .project-layout .demo-settings { border-top-color: #edf1f4; }
-.lecture-outline { margin: 0 0 14px; }
-.lecture-outline ol { margin: 3px 0 10px; padding-left: 24px; font-size: 12px; color: #495866; }
-.lecture-outline li { margin-bottom: 4px; }
 .mean-flow-comparison { margin-bottom: 24px; }
 .mean-flow-comparison label { max-width: 300px; }
 #mean-flow-curve { display: block; width: 100%; max-height: 285px; font-size: 14px; }
@@ -213,3 +210,14 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 .tank-bridge ol { margin: 5px 0 0; padding-left: 20px; font-size: 12px; }
 .tank-bridge li + li { margin-top: 4px; }
 #tank-flow-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.course-references { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 18px; }
+.course-references ul { padding-left: 17px; font-size: 12px; color: #495866; }
+.course-references li { margin: 0 0 9px; }
+.course-references li strong, .course-references li span { display: block; }
+.course-references p, .course-references a { font-size: 12px; }
+.lab-manual { padding: 0 0 4px; margin-bottom: 10px; }
+.worked-setup p { flex-basis: 100%; margin: 0; font-size: 12px; color: #495866; }
+.worked-setup output { font-variant-numeric: tabular-nums; color: var(--blue-ink); }
+
+.submission-notes p { margin: 7px 0; max-width: 76ch; color: #495866; }

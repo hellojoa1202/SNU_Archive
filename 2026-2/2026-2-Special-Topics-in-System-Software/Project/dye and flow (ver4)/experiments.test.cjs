@@ -46,3 +46,17 @@ test('the synthesis reaches the two displayed endpoints and composes at the midp
   assert.ok(distance(direct, [0, Math.SQRT2]) < 1e-14);
   assert.ok(distance(dyeMap(midpoint, .5, 1, omega, q), direct) < 1e-14);
 });
+
+test('rotated radial scenarios preserve density and the endpoint gap matches the chord', () => {
+  const q = t => 1 + t;
+  for (const [radius, angle, u] of [[.72, .65, .23], [1, Math.PI / 2, .5], [1.3, 2.1, .8]]) {
+    const x = [radius, 0];
+    const radial = dyeMap(x, 0, 1, 0, q);
+    const rotated = dyeMap(x, 0, 1, angle, q);
+    const composed = dyeMap(dyeMap(x, 0, u, angle, q), u, 1, angle, q);
+    const chord = 2 * Math.SQRT2 * radius * Math.abs(Math.sin(angle / 2));
+    assert.ok(Math.abs(dyeDensity(radial, 1, q) - dyeDensity(rotated, 1, q)) < 1e-14);
+    assert.ok(Math.abs(distance(radial, rotated) - chord) < 1e-14);
+    assert.ok(distance(composed, rotated) < 1e-14);
+  }
+});

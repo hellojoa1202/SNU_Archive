@@ -33,22 +33,6 @@
   document.querySelector('.roadmap').innerHTML = overview
     .map(([i, en, kr]) => `<li>${link(sections[i])}<small>${say(en, kr)}</small></li>`).join('');
 
-  const lectureOutline = [
-    ['Variational models', '변분 관점', 'Section 1 visualizes Gaussian corruption of the data. Its affine schedule is a continuous analogue of the forward noising step.', '1번에서 데이터에 가우시안 잡음을 섞는다. 연속시간 아핀 스케줄로 정방향 잡음 과정을 보여준다.'],
-    ['Score estimation', 'Score 추정', 'The score gives a local log-density gradient. The analytic benchmark supplies it exactly.', 'score는 로그 밀도의 국소 기울기다. 기준 실험에서는 해석식으로 정확한 값을 구한다.'],
-    ['Reverse SDE and probability flow', '역 SDE와 확률 흐름', 'Sections 1–2 compare common marginals and different sample paths.', '1–2번에서 시각별 주변분포와 개별 입자 경로를 비교한다.'],
-    ['Flow Matching', 'Flow Matching', 'Section 3 constructs the marginal velocity by averaging conditional velocities.', '3번에서 조건부 속도를 평균해 주변 속도장을 구성한다.'],
-    ['Unified predictions', '예측 대상의 통합', 'Section 3 compares the conditional mean with the score-based expression for the same Gaussian path.', '3번에서 같은 가우시안 경로의 조건부 평균과 score로 구한 속도를 대조한다.'],
-    ['Guidance', '조건부 유도', 'Section 3 changes the score by conditioning on one mixture component and compares the resulting field at a fixed time.', '3번에서 혼합분포의 군집 하나를 조건으로 줬을 때 같은 시각의 score가 어떻게 달라지는지 비교한다.'],
-    ['Numerical sampling', '수치 샘플링', 'The supplementary comparison measures integration error under matched field evaluations.', '수치 비교에서는 속도장 평가 횟수를 맞춘 뒤 적분 오차를 비교한다.'],
-    ['Distillation objectives', '증류의 목표', 'Section 4 distinguishes output-distribution matching from input-to-endpoint matching.', '4번에서 출력분포 일치와 입력별 도착점 일치를 구분한다.'],
-    ['Finite-time flow maps', '유한 시간의 흐름 사상', 'Section 5 connects instantaneous velocity, the Mean Flow chord, and composition across intervals.', '5번에서 순간 속도, Mean Flow의 평균 속도, 구간 간 합성을 연결한다.']
-  ];
-  document.querySelector('.roadmap').insertAdjacentHTML('afterend', `<details class="extra lecture-outline">
-    <summary>${say('How the nine lectures connect to this project', '9개 강의와 프로젝트의 연결')}</summary>
-    <ol>${lectureOutline.map(([en, kr, noteEn, noteKr]) =>
-      `<li><strong>${say(en, kr)}</strong> <span>${say(noteEn, noteKr)}</span></li>`).join('')}</ol></details>`);
-
   function copy(key, en, kr) {
     const node = document.querySelector(`[data-i18n="${key}"]`);
     if (node) node.textContent = say(en, kr);
@@ -64,10 +48,6 @@
   copy('modelnote',
     'The main experiments use a Gaussian source and a smooth three-cluster target. The final example uses a separate radial diffusion model.',
     '본 실험은 가우시안 출발 분포와 매끄러운 세 군집 목표 분포를 사용한다. 마지막 예에서는 반지름 방향으로 퍼지는 별도의 확산 모형을 사용한다.');
-  copy('referencesBody',
-    'Score SDE notes, pp. 70–74. Flow Matching and the unified perspective, pp. 46–47 and pp. 5–6, 16 respectively. Sampling and distillation notes, pp. 13 and 12. Learning Fast Generators from Scratch, slides 31–35 and 45–47 (general flow map and Mean Flow).',
-    'Score SDE 자료 70–74쪽. Flow Matching 자료 46–47쪽과 통합 관점 자료 5–6, 16쪽. 샘플링 자료 13쪽과 증류 자료 12쪽. 빠른 생성기 강의 슬라이드 31–35와 45–47(일반 흐름 사상과 Mean Flow).');
-
   function equation(key, formula) {
     return `<div class="equation"><math display="block"><mrow data-term="${key}">${formula}</mrow></math></div>`;
   }
@@ -160,6 +140,9 @@
         </div>
       </div>
     </figure>
+    <details class="extra lab-manual"><summary>${say('Manual control · tank time','세부 조작 · 수조 시각')}</summary>
+      ${range('tank-time-manual',say('Tank time','수조 시각'),0,1,.01,0)}
+    </details>
     <div class="tank-bridge">
       <h3>${say('From the tank to the controlled comparison below', '수조에서 바로 아래 네 장면으로')}</h3>
       <ol>
@@ -168,9 +151,11 @@
         <li>${say('The four panels replace the tank current with radial spreading plus an optional rigid rotation. That controlled model isolates a part of the velocity that changes tracer paths while preserving the concentration.', '아래에서는 수조의 복잡한 물길을 반지름 방향 확산과 강체 회전으로 단순화한다. 그 결과 농도는 그대로인데 추적점의 경로를 바꾸는 속도 성분을 따로 확인할 수 있다.')}</li>
       </ol>
     </div>
-    <p class="worked-setup"><strong>${say('Example parameters', '계산 설정')}</strong>
-      <math><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mi>t</mi><mo>,</mo><mspace width=".5em"></mspace><mi>D</mi><mo>=</mo><mn>½</mn><mo>,</mo><mspace width=".5em"></mspace><mi>x</mi><mo>=</mo><mo>(</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>)</mo><mo>,</mo><mspace width=".5em"></mspace><mi>ω</mi><mo>=</mo><mi>π</mi><mo>/</mo><mn>2</mn></math>
-    </p>
+    <div class="worked-setup">
+      <strong>${say('Parameters transferred from the tank', '수조에서 가져온 비교 모형의 설정')}</strong>
+      <output id="radial-parameters"></output>
+      <p>${say('The comparison rescales the horizontal inlet position to the starting radius r₀ = xᵢₙ/1.53 and the first vortex spin Ω₁ to ω = (π/2)(Ω₁/12). Its radial density and diffusion coefficient are held fixed. This is a controlled reduction, not a reconstruction of the tank concentration.', '투입점의 가로 좌표를 r₀ = xᵢₙ/1.53으로 바꿔 시작 반지름을 정하고, 첫 소용돌이의 회전 강도를 ω = (π/2)(Ω₁/12)로 환산한다. 원형 밀도와 확산 계수는 고정한다. 아래에서는 이렇게 변환한 두 조건으로 회전 효과를 따로 비교한다.')}</p>
+    </div>
     <div id="synthesis-view" class="synthesis-view">
       <div class="synthesis-toolbar">
         <button type="button" id="synthesis-play" aria-controls="synthesis-graph">${say('Play synthesis', '전체 흐름 재생')}</button>
@@ -178,10 +163,13 @@
       </div>
       <div class="synthesis-status"><strong id="synthesis-stage" aria-live="polite"></strong>
         <progress id="synthesis-progress" max="4" value="0" aria-label="${say('Playback progress across four stages','네 장면의 재생 진행률')}"></progress></div>
+      <details class="extra lab-manual"><summary>${say('Manual control · scene time and interval split','세부 조작 · 장면 시각과 구간 분할')}</summary>
+      ${range('synthesis-local-time',say('Time within this scene','현재 장면의 시각'),0,1,.01,0)}
       <label id="synthesis-midpoint-control" class="synthesis-adjustment" for="synthesis-midpoint" hidden>
         ${say('Split time u', '합성 경계 시각 u')}
         <input type="range" id="synthesis-midpoint" min=".15" max=".85" step=".01" value=".5">
       </label>
+      </details>
       <div class="figure-layout synthesis-layout">
         <div class="figure-visuals">${figure('synthesis-graph',say('Dye concentration and transport trajectories','물감 농도와 수송 궤적'),'0 0 720 380')}
         <p class="graph-note" id="synthesis-graph-description"></p><p class="readout" id="synthesis-readout"></p></div>
@@ -193,6 +181,7 @@
         <dt>${say('Density · identical at every time', '분포 · 매 시각 같은 농도')}</dt>
         <dd>
           ${equation('dye-density','<msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mi>exp</mi><mo>(</mo><mo>−</mo><msup><mrow><mo>‖</mo><mi>x</mi><mo>‖</mo></mrow><mn>2</mn></msup><mo>/</mo><mo>[</mo><mn>2</mn><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>]</mo><mo>)</mo></mrow><mrow><mn>2</mn><mi>π</mi><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac>')}
+          ${equation('dye-flux','<msub><mo>∂</mo><mi>t</mi></msub><mi>p</mi><mo>+</mo><mo>∇</mo><mo>·</mo><mo>(</mo><mi>p</mi><mi>v</mi><mo>)</mo><mo>=</mo><mn>0</mn><mo>,</mo><mspace width=".5em"/><mi>v</mi><mo>=</mo><mo>−</mo><mi>D</mi><mo>∇</mo><mi>log</mi><mi>p</mi><mo>=</mo><mfrac><mi>D</mi><mi>q</mi></mfrac><mi>x</mi>')}
           <p>${say('The concentration depends on radius. A rotational component w = ω(−x₂, x₁) stays tangent to its level sets, and has zero divergence, so ∇·(pₜw) = 0.', '농도는 반지름으로 정해진다. 회전 성분 w = ω(−x₂, x₁)는 등농도선에 접하고 자체 발산이 0이므로 ∇·(pₜw) = 0이다.')}</p>
         </dd>
       </div>
@@ -200,21 +189,24 @@
         <dt>${say('Velocity · average of opposite rotations', '속도장 · 반대 회전의 평균')}</dt>
         <dd>
           ${equation('dye-mean','<mfrac><mrow><mo>(</mo><mi>v</mi><mo>+</mo><mi>w</mi><mo>)</mo><mo>+</mo><mo>(</mo><mi>v</mi><mo>−</mo><mi>w</mi><mo>)</mo></mrow><mn>2</mn></mfrac><mo>=</mo><mi>v</mi><mo>=</mo><mfrac><mi>D</mi><mrow><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow></mfrac><mi>x</mi>')}
+          ${equation('dye-invariance','<mo>∇</mo><mo>·</mo><mo>(</mo><mi>p</mi><mi>w</mi><mo>)</mo><mo>=</mo><mo>∇</mo><mi>p</mi><mo>·</mo><mi>w</mi><mo>+</mo><mi>p</mi><mo>∇</mo><mo>·</mo><mi>w</mi><mo>=</mo><mn>0</mn>')}
           <p>${say('Give the two rotation directions equal initial weight. They have the same density at each time, so their posterior weights are also equal at every position.', '양쪽 회전에 처음부터 같은 비중을 준다. 두 경우 매 시각 밀도가 같으므로 어느 위치에서나 사후 가중치도 절반씩이다.')}</p>
         </dd>
       </div>
       <div>
         <dt>${say('Correspondence · two endpoints for the same input', '대응 · 같은 입력, 서로 다른 끝점')}</dt>
         <dd>
-          ${equation('dye-endpoint','<msub><mi>Φ</mi><mrow><mn>0</mn><mo>→</mo><mn>1</mn></mrow></msub><mo>(</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>)</mo><mo>=</mo><mo>{</mo><mtable><mtr><mtd><mo>(</mo><msqrt><mn>2</mn></msqrt><mo>,</mo><mn>0</mn><mo>)</mo></mtd></mtr><mtr><mtd><mo>(</mo><mn>0</mn><mo>,</mo><msqrt><mn>2</mn></msqrt><mo>)</mo></mtd></mtr></mtable>')}
-          <p>${say('The first endpoint follows v. The second follows v + w and rotates by π/2 over the same interval. The output density is shared.', '첫 끝점은 v, 둘째 끝점은 v + w를 따른다. 같은 구간에 둘째 궤적은 π/2만큼 회전하며, 두 경우 출력 밀도는 같다.')}</p>
+          ${equation('dye-endpoint','<mi>‖</mi><msub><mi>y</mi><mi>ω</mi></msub><mo>−</mo><msub><mi>y</mi><mn>0</mn></msub><mi>‖</mi><mo>=</mo><mn>2</mn><msqrt><mn>2</mn></msqrt><msub><mi>r</mi><mn>0</mn></msub><mo>|</mo><mi>sin</mi><mo>(</mo><mi>ω</mi><mo>/</mo><mn>2</mn><mo>)</mo><mo>|</mo>')}
+          <p>${say('At t = 1 both endpoints lie on the circle of radius √2 r₀. Their distance is the chord length at angular separation ω. The full Gaussian density is invariant under rotation.', 't = 1에서 두 도착점은 반지름 √2 r₀인 원 위에 놓인다. 두 점의 거리는 중심각 ω에 해당하는 현의 길이다. 가우시안 농도는 원의 회전에 영향을 받지 않는다.')}</p>
         </dd>
       </div>
       <div>
         <dt>${say('Flow map · compose two time intervals', '흐름 사상 · 두 시간 구간의 합성')}</dt>
         <dd>
           ${equation('dye-composition','<msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><msqrt><mfrac><mrow><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mrow><mi>q</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow></mfrac></msqrt><msub><mi>R</mi><mrow><mi>ω</mi><mo>(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo>)</mo></mrow></msub><mi>x</mi>')}
-          <p>${say('Move u. The factors √q(u) and √[2/q(u)] multiply to √2, while the rotation angles sum to π/2. The same tracer reaches (0, √2) for every split.', 'u를 움직여 보자. 두 구간의 반지름 배율 √q(u)와 √[2/q(u)]를 곱하면 √2이고, 회전각의 합은 π/2다. 어디에서 나눠도 추적 입자의 끝점은 (0, √2)다.')}</p>
+          ${equation('dye-jacobian','<mi>det</mi><msub><mi>D</mi><mi>x</mi></msub><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>=</mo><mfrac><mrow><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mrow><mi>q</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow></mfrac><mo>,</mo><mspace width=".5em"/><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>Φ</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mi>det</mi><msub><mi>D</mi><mi>x</mi></msub><mi>Φ</mi><mo>=</mo><msub><mi>p</mi><mi>s</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo>')}
+          <p>${say('The Jacobian determinant measures area expansion. Rotation contributes a factor of one, so the density transported by either map is the same.', '야코비안 행렬식은 면적 배율이다. 회전의 행렬식은 1이므로, 두 사상이 수송하는 밀도는 같다.')}</p>
+          <p>${say('Move u. The factors √q(u) and √[2/q(u)] multiply to √2, while ωu + ω(1 − u) = ω. Both operations compose to the same endpoint for every split.', 'u를 움직여 보자. 두 구간의 반지름 배율 √q(u)와 √[2/q(u)]를 곱하면 √2이고, 회전각의 합은 ωu + ω(1 − u) = ω다. 어디에서 나눠도 두 합성의 끝점은 같다.')}</p>
         </dd>
       </div>
     </dl>
@@ -224,7 +216,7 @@
     <h3>${say('What the tank example establishes', '수조 예제에서 확인한 결과')}</h3>
     <dl>
       <dt>${say('Observed field','관측하는 양')}</dt><dd>${say('Dye concentration is a scalar field. In the radial comparison, every time slice has the same concentration with or without rotation.', '관측량은 물감 농도다. 원형 대칭 비교에서는 회전 여부와 관계없이 매 시각 같은 농도가 보인다.')}</dd>
-      <dt>${say('Motion hidden from the image','농도 영상에 드러나지 않는 이동')}</dt><dd>${say('At t = 1 the same tracer reaches (√2, 0) or (0, √2). The endpoints are 2 units apart even though the analytic concentration difference is zero.', 't = 1에서 같은 추적 입자는 (√2, 0) 또는 (0, √2)에 도착한다. 농도 차이는 0이지만 도착점 사이 거리는 2다.')}</dd>
+      <dt>${say('Motion hidden from the image','농도 영상에 드러나지 않는 이동')}</dt><dd id="tank-result-endpoints"></dd>
       <dt>${say('What requires more information','추가 정보가 필요한 경우')}</dt><dd>${say('To recover that rotation from the tank, measure velocity or track labeled particles over time. The exact equality above relies on radial symmetry; the upper tank scene uses a more general prescribed flow.', '수조의 회전을 구별하려면 시간에 따른 표식 입자의 위치나 유속을 관측해야 한다. 농도의 정확한 일치는 원형 대칭에 의존하며, 위쪽 수조 장면은 더 일반적인 흐름을 사용한다.')}</dd>
     </dl>
   </div>`);
@@ -453,4 +445,32 @@
   });
   approximation.querySelector('.section-heading .number').textContent = 'A.';
   cost.querySelector('.section-heading .number').textContent = 'B.';
+  document.querySelector('[data-i18n="referencesBody"]')?.closest('.reading-guide')?.remove();
+  const references = [
+    ['Lecture 1 — Variational Perspective: VAEs, DDPM, and DDIM', 'Gaussian forward corruption as the motivation for reversing noise.', '가우시안 정방향 잡음 과정과 역과정을 학습하는 동기.'],
+    ['Lecture 2 — Score-Based Perspective: From EBMs to NCSN', 'The log-density gradient at each noise level and the denoising interpretation.', '잡음 수준에 따른 로그 밀도 기울기와 Denoising Score Matching의 해석.'],
+    ['Lecture 3 — Score SDE Framework', 'Reverse-time SDE, probability flow ODE, and the Fokker–Planck flux (pp. 42, 55, 70, 79).', '역시간 SDE, 확률 흐름 ODE, Fokker–Planck 확률 흐름(42, 55, 70, 79쪽).'],
+    ['Lecture 4 — Flow-Based Perspective', 'Conditional-to-marginal velocity averaging and transport by the continuous-time velocity field.', '조건부 속도에서 주변 속도장을 구성하는 원리와 연속시간 수송.'],
+    ['Lecture 5 — A Unified and Systematic Lens', 'Conditioning principle and the score–velocity relation for affine probability paths (pp. 11, 17, 25).', '조건화 원리와 아핀 확률 경로에서의 score–속도 관계(11, 17, 25쪽).'],
+    ['Lecture 6 — Guidance and Controllable Generation', 'Bayesian score decomposition and the distinction between unit-strength conditioning and arbitrary guidance scales (pp. 8, 16, 21).', '베이즈 score 분해와 단위 강도 조건화 및 임의 유도 강도의 구분(8, 16, 21쪽).'],
+    ['Lecture 7 — Sophisticated Solvers for Fast Sampling', 'Separating solver error from field error and comparing the number of field evaluations.', '속도장 오차와 수치 적분 오차의 구분 및 속도장 평가 횟수의 비교.'],
+    ['Lecture 8 — Distillation-Based Methods for Fast Sampling', 'Distribution matching versus pointwise matching of an input-to-output map (summary, slide 10).', '분포 일치와 입력별 흐름 사상 일치의 차이(슬라이드 10).'],
+    ['Lecture 9 — Learning Fast Generators from Scratch', 'Finite-time solution maps, composition, and the Mean Flow chord (slides 31–35, 45–47).', '유한 시간의 해 사상, 구간 합성 및 Mean Flow 평균 속도(슬라이드 31–35, 45–47).']
+  ];
+  const footer = document.createElement('section');
+  footer.id = 'course-references';
+  footer.className = 'course-references';
+  footer.innerHTML = `<h2>${say('References', '출처')}</h2><ul>${references.map(([title, en, kr]) =>
+    `<li><strong>${title}</strong><span>${say(en, kr)}</span></li>`).join('')}</ul>
+    <p>${say('Presentation reference: equations, an interactive panel, and a short interpretation read together.', '구성 참고: 수식, 조작형 그림, 결과 해석을 한 흐름에서 읽도록 배치.')}</p>
+    <a href="https://the-principles-of-diffusion-models.github.io/#/blog">Tracing the Principles Behind Modern Diffusion Models</a>`;
+  byId('dye').after(footer);
+  footer.insertAdjacentHTML('beforeend', `<details class="extra submission-notes">
+    <summary>${say('Model, numerical methods, and source code', '실험 모형·수치 방법·소스 코드')}</summary>
+    <p>${say('The main panels share one analytic three-component Gaussian mixture and exact score. Brownian motion is approximated by Euler–Maruyama, the probability flow by Heun, and individual endpoint maps are inspected through numerical rollouts.', '본문은 3성분 가우시안 혼합분포와 해석적인 score를 공유한다. 역시간 SDE는 Euler–Maruyama, 확률 흐름 ODE는 Heun으로 근사하며, 수치 궤적을 통해 입력별 도착점을 비교한다.')}</p>
+    <p>${say('The tank solves a two-dimensional scalar transport problem with a prescribed velocity field. Its radial reduction tests which flow properties can be identified from concentration alone; parameters are linked by the displayed normalization.', '수조에서는 주어진 속도장이 2차원 농도를 수송하는 과정을 계산한다. 아래 원형 대칭 모형은 표시된 환산식으로 수조 조건을 받아, 농도만 관측했을 때 구별할 수 있는 흐름의 범위를 확인한다.')}</p>
+    <p>${say('Use replay to follow each experiment or expand the manual controls to hold other variables fixed. Mean Flow is illustrated with an average velocity recovered from a refined numerical path.', '각 실험은 재생 버튼으로 살펴보거나 세부 조작에서 변수를 하나씩 고정해 비교할 수 있다. Mean Flow 그림에서는 정밀 수치 적분으로 얻은 경로의 평균 속도를 사용한다.')}</p>
+    <a href="https://github.com/hellojoa1202/SNU_Archive/tree/main/2026-2/2026-2-Special-Topics-in-System-Software/Project">${say('Project source on GitHub', 'GitHub 프로젝트 소스')}</a>
+  </details>`);
+
 })();

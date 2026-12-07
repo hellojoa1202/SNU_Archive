@@ -345,7 +345,7 @@ synthesis.insertAdjacentElement('beforebegin', byId('synthesis-graph-description
 synthesis.setAttribute('aria-describedby', 'synthesis-graph-description');
 const q = t => 1 + t;
 const startPoint = [1, 0];
-const angularSpeed = Math.PI / 2;
+let angularSpeed = Math.PI / 2;
 const transport = (t, angle, point = startPoint) => E.dyeMap(point, 0, t, angle, q);
 const stageDuration = 5400;
 const panelCenters = [180, 540];
@@ -400,6 +400,10 @@ function drawDyePanel(index, stage, t) {
   for (const radius of [.6, 1, 1.4, 1.8]) {
     svg += polyline(circlePoints(radius * Math.sqrt(q(t))), project, radius === 1 ? '#3a6884' : '#7198af', radius === 1 ? 1.6 : .85, radius === 1 ? '4 4' : '');
   }
+  if (stage === 0) {
+    const tagged = transport(t, omega);
+    svg += dot(tagged, project, '#995216', 3.4) + label(tagged, project, '1', '#995216', 5, 11);
+  }
   if (stage === 1) {
     for (const x of [-1.5, -1, -.5, 0, .5, 1, 1.5]) {
       for (const y of [-1.5, -1, -.5, 0, .5, 1, 1.5]) {
@@ -408,10 +412,10 @@ function drawDyePanel(index, stage, t) {
         svg += projectedVector([x, y], [x + dx, y + dy], project, '#436580a0', 1);
       }
     }
-    const at = [1, 0];
-    const radial = [1 + .32 * .5 / q(t), 0];
-    const total = [radial[0], .32 * omega];
-    const opposite = [radial[0], -.32 * omega];
+    const at = startPoint;
+    const radial = [at[0] + .32 * .5 * at[0] / q(t), 0];
+    const total = [radial[0], .32 * omega * at[0]];
+    const opposite = [radial[0], -.32 * omega * at[0]];
     svg += dot(at, project, ink, 3)
       + projectedVector(at, radial, project, '#285f84', 2.5)
       + label(radial, project, 'v', '#285f84', 7, 16);
@@ -437,7 +441,7 @@ function drawDyePanel(index, stage, t) {
 }
 
 function drawDyeVolume(progress, midpoint) {
-  const project3D = G.camera({ bound: 1.72, height: 3.15, width: 720, pixels: 380, yaw: 29, tilt: 23 });
+  const project3D = G.camera({ bound: 2, height: 3.15, width: 720, pixels: 380, yaw: 29, tilt: 23 });
   const projectTime = ([x, y, t]) => project3D([x, y, 3.15 * t]);
   const rings = [0, .25, .5, .75, 1];
   const radius = t => Math.sqrt(q(t));
@@ -550,6 +554,10 @@ function setTankScenario(seed) {
     const v = tankVelocity(...mid, vortices);
     tankTrace.push(p.map((value, j) => value + tankDt * v[j]));
   }
+  startPoint[0] = inlet / 1.53;
+  angularSpeed = Math.PI / 2 * vortices[0][2] / 12;
+  byId('radial-parameters').value = `r₀ = ${fmt(startPoint[0])} · ω = ${fmt(angularSpeed)} rad · q(t) = 1 + t · D = ½`;
+  updateTankConclusion();
   tankStates.length = 0;
   tankStates.push(initialDye);
   lastTankFrame = -1;
@@ -585,11 +593,23 @@ function advanceDye(grid) {
   return next;
 }
 
+function updateTankConclusion() {
+  const noRotation = transport(1, 0);
+  const rotated = transport(1, angularSpeed);
+  const gap = Math.hypot(...rotated.map((x, j) => x - noRotation[j]));
+  const point = x => '(' + x.map(v => fmt(v)).join(', ') + ')';
+  byId('tank-result-endpoints').textContent = say(
+    `At t = 1 the tracer reaches ${point(noRotation)} without rotation and ${point(rotated)} with rotation. Endpoint separation is ${fmt(gap)} even though the radial-model concentration difference is zero.`,
+    `t = 1에서 회전이 없으면 ${point(noRotation)}, 회전이 있으면 ${point(rotated)}에 도착한다. 원형 모형의 농도 차이는 0이고, 도착점 사이 거리는 ${fmt(gap)}다.`);
+}
+
 function drawDyeTank(progress) {
-  const frame = Math.round(progress * 78);
+  const frame = Math.round(Math.max(0, Math.min(1, progress)) * 78);
   if (frame === lastTankFrame) return;
   lastTankFrame = frame;
   byId('dye-tank-time').value = `t = ${fmt(frame / 78, 2)}`;
+  byId('tank-time-manual').value = fmt(frame / 78, 2);
+  byId('tank-time-manual-value').value = fmt(frame / 78, 2);
   while (tankStates.length <= frame) tankStates.push(advanceDye(tankStates.at(-1)));
   const concentration = tankStates[frame];
   const pixels = tankFrame.data;
@@ -625,6 +645,7 @@ byId('tank-random').addEventListener('click', () => {
   stopTankReplay();
   const [random] = crypto.getRandomValues(new Uint32Array(1));
   setTankScenario(1 + random % 999999);
+  drawSynthesis(currentStage, currentProgress);
   drawDyeTank(0);
   tankReplay.click();
 });
@@ -636,7 +657,7 @@ tankReplay.addEventListener('click', () => {
   tankReplay.setAttribute('aria-pressed', 'true');
   const start = performance.now();
   function frame(now) {
-    const t = Math.min(1, (now - start) / 5500);
+    const t = Math.max(0, Math.min(1, (now - start) / 5500));
     drawDyeTank(t);
     if (t < 1) tankReplayFrame = requestAnimationFrame(frame);
     else stopTankReplay();
@@ -644,8 +665,16 @@ tankReplay.addEventListener('click', () => {
   tankReplayFrame = requestAnimationFrame(frame);
 });
 
+byId('tank-time-manual').addEventListener('input', event => {
+  pauseSynthesis();
+  stopTankReplay();
+  drawDyeTank(Number(event.currentTarget.value));
+});
+
 function drawSynthesis(stage, progress) {
   currentProgress = progress;
+  byId('synthesis-local-time').value = fmt(progress, 2);
+  byId('synthesis-local-time-value').value = fmt(progress, 2);
   drawDyeTank((stage + progress) / 4);
   byId('synthesis-progress').value = stage + progress;
   if (currentStage !== stage) {
@@ -678,13 +707,22 @@ function drawSynthesis(stage, progress) {
   const residual = Math.hypot(...direct.map((value, i) => value - composed[i]));
   const readings = [
     `${t} · q(t) = ${fmt(q(progress), 2)} · ${say('density difference', '농도 차이')} = 0 · ${say('mass inside dashed contour', '점선 내부 확률 질량')} ≈ 39.3%`,
-    `${t} · ${say('radial coefficient', '반지름 방향 계수')} D/q(t) = ${fmt(.5 / q(progress))} · ω = π/2`,
+    `${t} · ${say('radial coefficient', '반지름 방향 계수')} D/q(t) = ${fmt(.5 / q(progress))} · ω = ${fmt(angularSpeed)} rad`,
     `${t} · ${say('tracer 1', '추적 입자 1')} · v ${coordinates(transport(progress, 0))} / v + w ${coordinates(transport(progress, angularSpeed))}`,
-    `u = ${fmt(midpoint, 2)} · ${say('rotation over the two intervals', '두 구간의 회전각')} · ${fmt(midpoint * 90, 1)}° + ${fmt((1 - midpoint) * 90, 1)}° = 90° · ${say('endpoint gap', '끝점 차이')} ${residual.toExponential(1)}`
+    `u = ${fmt(midpoint, 2)} · ${say('rotation over the two intervals', '두 구간의 회전각')} · ${fmt(midpoint * angularSpeed * 180 / Math.PI, 1)}° + ${fmt((1 - midpoint) * angularSpeed * 180 / Math.PI, 1)}° = ${fmt(angularSpeed * 180 / Math.PI, 1)}° · ${say('endpoint gap', '끝점 차이')} ${residual.toExponential(1)}`
   ];
   byId('synthesis-readout').textContent = readings[stage];
 }
-midpointControl.addEventListener('input', () => drawSynthesis(currentStage, currentProgress));
+midpointControl.addEventListener('input', () => {
+  pauseSynthesis();
+  stopTankReplay();
+  drawSynthesis(currentStage, currentProgress);
+});
+byId('synthesis-local-time').addEventListener('input', event => {
+  pauseSynthesis();
+  stopTankReplay();
+  drawSynthesis(currentStage, Number(event.currentTarget.value));
+});
 
 function pauseSynthesis() {
   if (synthesisFrame) cancelAnimationFrame(synthesisFrame);
@@ -714,7 +752,7 @@ synthesisPlay.addEventListener('click', () => {
   synthesisPlay.setAttribute('aria-pressed', 'true');
   const start = performance.now();
   function frame(now) {
-    synthesisTime = Math.min(4 * stageDuration, now - start);
+    synthesisTime = Math.max(0, Math.min(4 * stageDuration, now - start));
     const stage = Math.min(3, Math.floor(synthesisTime / stageDuration));
     drawSynthesis(stage, Math.min(1, (synthesisTime / stageDuration - stage) / .78));
     if (synthesisTime < 4 * stageDuration) synthesisFrame = requestAnimationFrame(frame);
@@ -828,6 +866,80 @@ guideSvg.addEventListener('keydown', event => {
   updateGuidance(guideSvg);
 });
 drawGuidance();
+
+let extraReplay;
+function installAdditionalReplay(anchor, fields, tick, name) {
+  const primary = document.createElement('div');
+  primary.className = 'demo-bar auxiliary-demo-bar';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = name;
+  button.setAttribute('aria-pressed', 'false');
+  primary.append(button);
+  if (anchor.id === 'mean-flow-curve') primary.append(byId('mean-curved-sample'));
+  const manual = document.createElement('details');
+  manual.className = 'extra lab-manual';
+  const summary = document.createElement('summary');
+  summary.textContent = say('Manual controls', '세부 조작');
+  const group = document.createElement('div');
+  group.className = 'controls';
+  manual.append(summary, group);
+  anchor.before(primary);
+  anchor.after(manual);
+  for (const field of fields) group.append(field.closest('label'));
+  for (const empty of anchor.parentElement.querySelectorAll('.controls:empty, .mean-flow-controls:empty')) empty.remove();
+  const stop = () => {
+    if (extraReplay?.button !== button) return;
+    cancelAnimationFrame(extraReplay.frame);
+    extraReplay = null;
+    button.textContent = name;
+    button.setAttribute('aria-pressed', 'false');
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  group.addEventListener('input', event => {
+    if (event.isTrusted) stop();
+  });
+  manual.addEventListener('toggle', () => { if (manual.open) stop(); });
+  button.addEventListener('click', () => {
+    if (extraReplay?.button === button) return stop();
+    extraReplay?.stop();
+    if (playingDemo) stopDemo();
+    button.textContent = say('Pause', '멈춤');
+    button.setAttribute('aria-pressed', 'true');
+    extraReplay = { button, stop };
+    const start = performance.now();
+    let last = -Infinity;
+    function frame(now) {
+      const progress = Math.min(1, (now - start) / 5100);
+      if (now - last >= 70 || progress === 1) {
+        tick(progress);
+        last = now;
+      }
+      if (progress < 1) extraReplay.frame = requestAnimationFrame(frame);
+      else stop();
+    }
+    extraReplay.frame = requestAnimationFrame(frame);
+  });
+}
+
+installAdditionalReplay(byId('noise-graph'), [noiseAmount], p => {
+  noiseAmount.value = fmt(p, 2);
+  drawNoise();
+  emphasizeSection(noiseAmount, ['forward-noise']);
+}, say('Play forward noising', '잡음 추가 재생'));
+
+installAdditionalReplay(guideSvg, [guideTime, guideClass], p => {
+  guideTime.value = fmt(.25 + .65 * p, 2);
+  guideProbe[0] = .7 * (2 * p - 1);
+  guideProbe[1] = .26 * Math.sin(p * 2 * Math.PI);
+  updateGuidance(guideTime);
+}, say('Play score comparison', 'score 비교 재생'));
+
+installAdditionalReplay(byId('mean-flow-curve'), [byId('mean-end')], p => {
+  const end = byId('mean-end');
+  end.value = fmt(.1 + .85 * p, 2);
+  end.dispatchEvent(new Event('input', { bubbles: true }));
+}, say('Play the time interval', '이동 구간 재생'));
 
 const pageHeader = document.querySelector('.project-header');
 const headerSize = new ResizeObserver(() => {
