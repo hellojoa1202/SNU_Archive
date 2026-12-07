@@ -148,6 +148,13 @@ function drawMeanFlow() {
   endpointInset('mean-flow-inset', reference, [[euler, eulerColor], [learned, modelColor]]);
   drawMeanErrorHistory(rows, row, s);
   byId('mean-flow-result').innerHTML = `#${index + 1} · s = ${fmt(s, 2)} · <span data-symbol="time">t = ${fmt(t, 2)}</span> · <span data-symbol="duration">Δt = ${fmt(t - s, 2)}</span> · ${say('endpoint error', '끝점 오차')} · Euler ${eulerError.toExponential(2)} · ${say('learned', '모델')} ${learnedError.toExponential(2)}`;
+  const difference = Math.abs(eulerError - learnedError);
+  const observation = difference < .0005
+    ? say('The two predictions are about equally far from the blue Heun reference for this interval.', '이 구간에서는 두 예측이 파란 Heun 기준점에서 비슷하게 떨어져 있다.')
+    : learnedError < eulerError
+      ? say('For this interval, the purple prediction lands closer to the blue Heun reference.', '이 구간에서는 보라색 모델 예측이 파란 Heun 기준점에 더 가깝다.')
+      : say('For this interval, the gold Euler prediction lands closer to the blue Heun reference.', '이 구간에서는 황토색 Euler 예측이 파란 Heun 기준점에 더 가깝다.');
+  byId('mean-flow-observation').textContent = observation;
 }
 
 selectMeanTimes();
@@ -217,21 +224,28 @@ function drawMap() {
 }
 
 const controlSymbols = {
-  'space-time': ['time'], 'geo-time': ['time'], 'probe-x': ['probe'], 'probe-y': ['probe'],
-  'flux-time': ['time'], 'flux-x': ['region'], 'flux-y': ['region'], 'map-shift': ['shift'],
-  'mean-end': ['time', 'duration'], 'compose-u': ['split'], split: ['split'], 'nfe-budget': ['budget'],
-  'tank-time-manual': ['time'], 'synthesis-local-time': ['time'], 'synthesis-midpoint': ['split']
+  'space-time': 'time', 'geo-time': 'time', 'probe-x': 'probe', 'probe-y': 'probe',
+  'flux-time': 'time', 'flux-x': 'region', 'flux-y': 'region', 'map-shift': 'shift',
+  'mean-end': 'duration', 'compose-u': 'split', split: 'split', 'nfe-budget': 'budget',
+  'tank-time-manual': 'time', 'synthesis-local-time': 'time', 'synthesis-midpoint': 'split'
 };
-for (const [id, symbols] of Object.entries(controlSymbols)) {
+
+function markPrimary(scope, key) {
+  for (const symbol of scope.querySelectorAll('.symbol-mark[data-symbol], math [data-symbol]')) {
+    symbol.classList.toggle('is-current', symbol.dataset.symbol === key);
+  }
+}
+
+for (const [id, symbol] of Object.entries(controlSymbols)) {
   const control = byId(id);
-  control.closest('label').dataset.controlSymbol = symbols[0];
-  const focusSymbols = () => {
-    const scope = control.closest('#heun-composition') || control.closest('section');
-    for (const symbol of scope.querySelectorAll('math [data-symbol]')) {
-      symbol.classList.toggle('is-current', symbols.includes(symbol.dataset.symbol));
-    }
-  };
+  control.closest('label').dataset.controlSymbol = symbol;
+  const scope = control.closest('#heun-composition, section');
+  const focusSymbols = () => markPrimary(scope, symbol);
   for (const event of ['focus', 'input', 'change']) control.addEventListener(event, focusSymbols);
+}
+for (const id of ['space-time', 'probe-x', 'flux-time', 'map-shift', 'mean-end', 'compose-u', 'split', 'nfe-budget', 'tank-time-manual']) {
+  const control = byId(id);
+  markPrimary(control.closest('#heun-composition, section'), controlSymbols[id]);
 }
 
 for (const id of ['split', 'budget']) {
@@ -273,7 +287,7 @@ ready.observe(byId('top'), { attributes: true, attributeFilter: ['aria-busy'] })
 const demos = [
   ['exposure', ['time', 'particle', 'play', 'resample'], p => ({ particle: 1, time: .05 + .9 * p })],
   ['space-section', ['space-time', 'space-particle', 'camera-yaw', 'camera-tilt', 'space-count', 'camera-reset'],
-    p => ({ 'space-time': .12 + .80 * p, 'camera-yaw': Math.round(25 + 48 * p) })],
+    p => ({ 'space-time': .12 + .80 * p })],
   ['geometry-section', ['probe-x', 'probe-y', 'geo-time'],
     p => ({ 'geo-time': .22 + .57 * p, 'probe-x': -.8 + 1.6 * p, 'probe-y': .55 * Math.sin(Math.PI * p) })],
   ['approximation', ['bias', 'window', 'steps', 'reset', 'error-time'],
@@ -731,7 +745,9 @@ function drawSynthesis(stage, progress) {
       button.setAttribute('aria-pressed', String(i === stage));
     });
     const [heading, body] = examples[stage].children;
-    byId('synthesis-explanation').innerHTML = `<h3>${heading.textContent}</h3>${body.innerHTML}`;
+    const explanation = byId('synthesis-explanation');
+    explanation.innerHTML = `<h3>${heading.textContent}</h3>${body.innerHTML}`;
+    markPrimary(explanation, ['time', 'rotation', 'rotation', 'split'][stage]);
   }
 
   const midpoint = Number(midpointControl.value);
@@ -991,9 +1007,18 @@ function drawFluxLab() {
   }
   const yMax = Math.max(.1, Math.ceil(Math.max(budget.mass, ...massSeries.map(point => point[1])) * 10) / 10);
   const chart = chartFrame({ xMin: .06, xMax: .94, yMax, bottom: 130, xName: 't', yTicks: [0, yMax / 2, yMax] });
+  const tangent = [[t - .085, budget.mass - .085 * budget.change], [t + .085, budget.mass + .085 * budget.change]];
   fluxHistory.innerHTML = chart.markup + polyline(massSeries, chart.project, blue, 2.4)
     + polyline([[t, 0], [t, budget.mass]], chart.project, timeInk, 1, '3 4')
-    + dot([t, budget.mass], chart.project, blue, 4);
+    + '<defs><clipPath id="flux-history-clip"><rect x="65" y="14" width="546" height="116"/></clipPath></defs>'
+    + '<g clip-path="url(#flux-history-clip)">' + polyline(tangent, chart.project, '#936810', 2.8) + '</g>'
+    + dot([t, budget.mass], chart.project, '#936810', 4);
+  const trend = Math.abs(budget.change) < .0005
+    ? say('The gold tangent is almost flat. Inflow and outflow nearly balance.', '황토색 접선이 거의 수평이다. 유입과 유출이 거의 균형을 이룬다.')
+    : budget.change > 0
+      ? say('The gold tangent slopes up. More probability is entering the rectangle than leaving it.', '황토색 접선이 위로 기운다. 이 시각에는 사각형을 나가는 양보다 들어오는 양이 많다.')
+      : say('The gold tangent slopes down. More probability is leaving the rectangle than entering it.', '황토색 접선이 아래로 기운다. 이 시각에는 사각형으로 들어오는 양보다 나가는 양이 많다.');
+  byId('flux-observation').textContent = trend;
 }
 
 for (const input of [fluxTime, fluxX, fluxY]) input.addEventListener('input', drawFluxLab);
@@ -1074,7 +1099,7 @@ function drawLearnedComposition() {
   let svg = '<rect x="22" y="9" width="616" height="368" rx="6" fill="#f8fbfd" stroke="#e3ebef"/>';
   svg += polyline(slab(s), project, '#c7d5df', 1)
     + polyline(slab(t), project, '#98b6c7', 1.3)
-    + polyline(slab(current.u), project, timeInk, 1.2, '4 4');
+    + polyline(slab(current.u), project, '#9b7719', 1.8, '4 4');
   for (const p of slab(s).slice(0, 4)) {
     svg += polyline([p, [p[0], p[1], t]], project, '#d8e4eb', 1);
   }
@@ -1085,7 +1110,7 @@ function drawLearnedComposition() {
     + polyline([directEnd, splitEnd], project, gapColor, 2, '2 3')
     + dot(initial, project, ink, 4) + label(initial, project, 's', ink, -17, 11)
     + dot(mid, project, splitColor, 4.3) + dot(shiftedMid, project, blue, 3.5)
-    + label(slab(current.u)[1], project, 'u = ' + fmt(current.u, 2), timeInk, 6, 6)
+    + label(slab(current.u)[1], project, 'u = ' + fmt(current.u, 2), '#76550c', 6, 6)
     + label(slab(t)[1], project, 't', ink, 6, -9)
     + label(slab(s)[1], project, 'x₁', ink, 6, 5)
     + label(slab(s)[3], project, 'x₂', ink, -15, 9)
@@ -1101,6 +1126,14 @@ function drawLearnedComposition() {
     [say('Intermediate error', '중간점 예측 오차'), fmt(midError, 4)],
     [say('Gap between predictions', '두 예측 사이 거리'), fmt(current.gap, 4)]
   ]);
+  const closest = Math.abs(current.error - directError) < .00005
+    ? say('The two predictions are equally close to the Heun reference at this precision.', '표시한 정밀도에서는 두 예측이 Heun 기준점에 같은 거리만큼 떨어져 있다.')
+    : current.error < directError
+      ? say('Two calls land closer to the Heun reference at this split.', '이 시각에서 나누면 두 번 예측이 Heun 기준점에 더 가깝다.')
+      : say('One call lands closer to the Heun reference at this split.', '이 시각에서 나누면 한 번 예측이 Heun 기준점에 더 가깝다.');
+  byId('composition-observation').textContent = closest + ' ' + say(
+    `The two endpoints themselves are ${fmt(current.gap, 4)} units apart.`,
+    `두 예측 끝점끼리는 ${fmt(current.gap, 4)}만큼 떨어져 있다.`);
   const yMax = Math.max(.02, Math.ceil(Math.max(directError, current.error, current.gap,
     ...series.flatMap(row => [row.error, row.gap])) * 20) / 20);
   const chart = chartFrame({ xMin: min, xMax: max, yMax, bottom: 155, xName: 'u', yTicks: [0, yMax / 2, yMax] });

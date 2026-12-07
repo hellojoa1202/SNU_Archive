@@ -44,6 +44,11 @@ function drawSpace(){
  const G=LightGeometry3D,s=M.frame(base.sde,state.time),o=M.frame(base.ode,state.time),lines=G.contours(M.density,s.time,spaceBounds);
  const timeInk=$('space-sde').closest('.project-layout')?'var(--symbol-time)':undefined;
  for(const [id,paths,frame,color]of[['space-sde',base.sde,s,BLUE],['space-ode',base.ode,o,RED]])$(id).innerHTML=G.spacetime({paths,frame,color,selected:state.particle,count:state.spaceCount,bound:spaceBounds,yaw:state.cameraYaw,tilt:state.cameraTilt,density:M.density,contourLines:lines,timeInk});
+ if($('slice-clock')){
+  const sde=s.points[state.particle],ode=o.points[state.particle];
+  $('slice-clock').value=s.time.toFixed(3);
+  $('slice-path-gap').value=Math.hypot(sde[0]-ode[0],sde[1]-ode[1]).toFixed(3);
+ }
  $('density-surface').innerHTML=G.surface({density:M.density,t:s.time,yaw:state.cameraYaw,tilt:state.cameraTilt});
  $('space-readout').textContent=say('Grid time','격자 시각')+' : '+s.time.toFixed(4)+' · '+say('Projected CDF distance','투영 CDF 거리')+' : SDE '+M.discrepancy(s.points,s.time).toFixed(4)+' · ODE '+M.discrepancy(o.points,o.time).toFixed(4)+' · '+say('Common x/y extent','공통 x/y 범위')+' : ±'+spaceBounds.toFixed(2);
 }
@@ -58,6 +63,10 @@ function drawGeometry(){const x=[state.px,state.py],t=state.time,result=M.condit
  }
  const B=Math.max(1,...result.candidates.map(c=>Math.max(...c.u.map(Math.abs))),...terms.linear.map(Math.abs),...terms.correction.map(Math.abs))*1.22,vp=plane('velocity',B,['vₓ','vᵧ']);for(const c of result.candidates)arrow(vp,[0,0],c.u,'rgba(104,117,130,'+(.13+c.weight*2.6)+')',1);line(vp,[0,0],terms.linear,BLUE+'b0',1.3,[4,3]);line(vp,terms.linear,terms.v,BLUE+'b0',1.3,[4,3]);arrow(vp,[0,0],result.mean,RED,2);vp.ctx.strokeStyle=BLUE;vp.ctx.lineWidth=1.7;vp.ctx.beginPath();vp.ctx.arc(...vp.xy(terms.v),6,0,Math.PI*2);vp.ctx.stroke();vp.ctx.fillStyle=GREY;vp.ctx.fillText(say('Velocity space','속도 공간'),8,vp.h-5);vp.ctx.fillText('±'+B.toFixed(1),vp.w-45,vp.h-5);
  $('schedule-readout').textContent='a : '+(1-t).toFixed(3)+'  ·  b : '+t.toFixed(3)+'  ·  '+say('Observation','관측점')+' : ('+x.map(q=>q.toFixed(2)).join(', ')+')';
+ document.querySelectorAll('.weight-bars > div').forEach((row,i)=>{
+  row.querySelector('meter').value=result.weights[i];
+  row.querySelector('output').value=(result.weights[i]*100).toFixed(1)+'%';
+ });
  const difference=Math.hypot(...result.mean.map((q,j)=>q-terms.v[j]));$('mean-readout').textContent=say('Mean velocity','평균 속도')+' : ('+result.mean.map(q=>q.toFixed(3)).join(', ')+')  ·  '+say('Difference between constructions','두 계산의 차이')+' : '+difference.toExponential(1)+'  ·  '+say('Dashed sky blue : linear term, then score term','하늘색 점선 : 선형항, 이어서 score 항');}
 function drawErrors(){
  if(!errorResult||!base)return;

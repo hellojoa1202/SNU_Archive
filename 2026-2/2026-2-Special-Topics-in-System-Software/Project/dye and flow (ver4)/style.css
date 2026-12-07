@@ -5,6 +5,8 @@
   --symbol-velocity: #ae4c54;
   --symbol-budget: #72568a;
   --symbol-rotation: #926018;
+  --symbol-primary-marker: #ffe36b;
+  --symbol-related-marker: #bdeba4;
   display: grid; grid-template-columns: 155px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; padding-inline: 22px;
 }
 .project-layout main { width: 100%; min-width: 0; }
@@ -110,28 +112,62 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 [data-symbol="time"], [data-symbol="duration"], [data-symbol="split"],
 [data-control-symbol="time"], [data-control-symbol="duration"], [data-control-symbol="split"] {
   --symbol-ink: var(--symbol-time);
-  --symbol-wash: #e5f4e9;
 }
 [data-symbol="probe"], [data-symbol="region"],
 [data-control-symbol="probe"], [data-control-symbol="region"] {
   --symbol-ink: var(--symbol-probe);
-  --symbol-wash: #e4f1f7;
 }
 [data-symbol="shift"], [data-control-symbol="shift"] {
   --symbol-ink: var(--symbol-shift);
-  --symbol-wash: #f8eaf0;
 }
 [data-symbol="velocity"] { --symbol-ink: var(--symbol-velocity); }
 [data-symbol="budget"], [data-control-symbol="budget"] {
   --symbol-ink: var(--symbol-budget);
-  --symbol-wash: #f2ebf7;
 }
 [data-symbol="rotation"] { --symbol-ink: var(--symbol-rotation); }
 .project-layout [data-symbol], .project-layout label[data-control-symbol] {
   color: var(--symbol-ink);
 }
-math [data-symbol], .project-layout label[data-control-symbol] { font-weight: 600; }
-math [data-symbol].is-current { background-color: var(--symbol-wash, transparent); }
+.symbol-mark, .project-layout math [data-symbol] {
+  font-weight: 700;
+  color: #283322;
+  background-color: var(--symbol-related-marker);
+  border-radius: 2px;
+}
+.symbol-mark { padding-inline: .16em; }
+.project-layout :is(.symbol-mark, math [data-symbol]).is-current {
+  color: #352b0b;
+  background-color: var(--symbol-primary-marker);
+}
+.symbol-legend { display: flex; flex-wrap: wrap; gap: 5px 13px; margin: 8px 0 0; color: #586773; font-size: 11px; }
+.symbol-legend .symbol-mark { margin-right: 4px; }
+.plot-result {
+  margin: 8px 0 11px;
+  border-left: 2px solid #9dbbc8;
+  padding: 4px 0 4px 10px;
+  color: #455762;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.slice-evidence { margin: 8px 0 14px; }
+.slice-evidence .caption { margin: 1px 0 0; }
+#space-section #density { height: 135px; }
+.slice-values { margin-top: 4px; color: #455762; font-size: 12px; font-variant-numeric: tabular-nums; }
+.slice-values .symbol-mark { margin-right: 8px; }
+.probe-weights { margin: 10px 0 0; }
+.weight-bars { display: grid; gap: 3px; margin: 6px 0; }
+.weight-bars > div {
+  display: grid;
+  grid-template-columns: 4.2em minmax(0, 1fr) 4.5em;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.weight-bars meter { width: 100%; height: 13px; accent-color: #1e6c85; }
+.weight-bars meter::-webkit-meter-optimum-value { background: #377992; }
+.weight-bars meter::-moz-meter-bar { background: #377992; }
+.weight-bars output { text-align: right; }
 .project-layout label[data-control-symbol] :is(input[type="range"], output) {
   accent-color: var(--symbol-ink);
   color: var(--symbol-ink);

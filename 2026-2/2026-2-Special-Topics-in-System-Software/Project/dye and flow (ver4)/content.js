@@ -83,7 +83,7 @@
     </div>
     <div class="mean-flow-comparison">
       <h3>${say('One Euler step, one model prediction, and a fine reference path', 'Euler 한 스텝·모델 한 번의 예측·정밀 적분 비교')}</h3>
-      <p class="graph-note">${say('Replay to increase the green <span data-symbol="duration">Δt</span>. Gold keeps the starting velocity for the whole interval. Purple uses a model of the interval average.', '재생하면 초록색 <span data-symbol="duration">Δt</span>가 길어진다. 황토색은 출발 속도를 구간 내내 유지하고, 보라색은 모델이 예측한 구간 평균 속도를 쓴다.')}</p>
+      <p class="graph-note">${say('Replay to increase <span class="symbol-mark" data-symbol="duration">Δt</span>. Gold keeps the starting velocity for the whole interval. Purple uses a model of the interval average.', '재생하면 <span class="symbol-mark" data-symbol="duration">Δt</span>가 길어진다. 황토색은 출발 속도를 구간 내내 유지하고, 보라색은 모델이 예측한 구간 평균 속도를 쓴다.')}</p>
       <div class="mean-flow-controls">
         <label for="mean-case">${say('Held-out particle', '학습에 쓰지 않은 입자')}
           <select id="mean-case">${MeanFlowWeights.cases.map(({s}, i) => `<option value="${i}">#${i + 1} · s = ${s}</option>`).join('')}</select></label>
@@ -94,6 +94,7 @@
       <span class="residual">${say('Euler · 1 field evaluation', 'Euler · 속도장 1회 평가')}</span>
       <span class="learned">${say('Learned mean · 1 model evaluation', '학습된 평균 속도 · 모델 1회 평가')}</span></p>
       <p id="mean-flow-result" class="readout"></p>
+      <p id="mean-flow-observation" class="plot-result"></p>
       <div class="prediction-evidence"><div>
         ${figure('mean-flow-inset',say('Zoom around the Heun endpoint','Heun 기준점 주변 확대'),'0 0 480 252')}
       </div><div>
@@ -308,6 +309,10 @@
     ]
   };
 
+  const projectedDensity = byId('density');
+  projectedDensity.previousElementSibling.remove();
+  projectedDensity.nextElementSibling.remove();
+  projectedDensity.remove();
   const supplemental = {
     exposure: '.paired:has(#trail-sde), .chart-title, #density',
     'space-section': '.surface-title, #density-surface, p.caption:last-of-type'
@@ -336,16 +341,26 @@
     }
     if (id === 'space-section') {
       visuals.insertAdjacentHTML('afterbegin', `<ol class="slice-guide">
-        <li>${say('Choose a height <span data-symbol="time">t</span>. Each dot is one particle’s position at that time.', '높이 <span data-symbol="time">t</span>를 고른다. 점 하나가 그 시각의 입자 한 개 위치다.')}</li>
+        <li>${say('Choose a height <span class="symbol-mark" data-symbol="time">t</span>. Each dot is one particle’s position at that time.', '높이 <span class="symbol-mark" data-symbol="time">t</span>를 고른다. 점 하나가 그 시각의 입자 한 개 위치다.')}</li>
         <li>${say('Compare where the dots cluster. We call the distribution at one time the <strong>time marginal</strong>.', '두 그림에서 점이 모인 위치를 비교한다. 한 시각의 분포를 <strong>주변분포</strong>라고 부른다.')}</li>
         <li>${say('Follow the bold line. The SDE adds a random kick at each step. The ODE follows its velocity field.', '진한 선 하나를 따라간다. SDE는 이동 중에 잡음이 들어가고, ODE는 정해진 속도장을 따라간다.')}</li>
       </ol>`);
+      visuals.insertAdjacentHTML('beforeend', `<article class="slice-evidence">
+        <h3>${say('Same slice viewed along the x axis', '같은 단면의 입자를 x축에 모아 보기')}</h3>
+        <p class="graph-note">${say('Compare the two outlines against the black reference. The short ticks mark the same numbered particle in each run.', '두 점구름을 x축에 투영한 뒤 검은 기준선과 비교한다. 아래쪽의 짧은 눈금은 두 실험에서 같은 번호의 입자를 가리킨다.')}</p>
+        <p class="caption"><span class="blue">SDE</span> · <span class="red">ODE</span> · ${say('Black dashed · projection of the common density <span class="symbol-mark" data-symbol="density">p</span>', '검은 점선 · 공통 밀도 <span class="symbol-mark" data-symbol="density">p</span>의 투영')}</p>
+        <p class="slice-values"><span class="symbol-mark" data-symbol="time">t = <output id="slice-clock"></output></span>
+          ${say('Tracked particle separation in the plane', '선택한 입자의 평면상 거리')} <output id="slice-path-gap"></output></p>
+      </article>`);
+      visuals.querySelector('.slice-evidence .caption').after(projectedDensity);
       side.insertAdjacentHTML('beforeend', `
         ${equation('slice-flux', '<msub><mo>∂</mo><mi>t</mi></msub><msub><mi>p</mi><mi>t</mi></msub><mo>=</mo><mo>−</mo><mo>∇</mo><mo>·</mo><msub><mi>J</mi><mi>t</mi></msub><mo>,</mo><mspace width=".5em"/><msub><mi>J</mi><mi>t</mi></msub><mo>=</mo><msub><mi>b</mi><mi>t</mi></msub><msub><mi>p</mi><mi>t</mi></msub><mo>−</mo><mfrac><msubsup><mi>g</mi><mi>t</mi><mn>2</mn></msubsup><mn>2</mn></mfrac><mo>∇</mo><msub><mi>p</mi><mi>t</mi></msub>')}
         <p class="key-point">${say('An ODE moving particles at velocity v carries probability at rate p × v. To reproduce the SDE’s current, set pₜvₜ = Jₜ and divide by pₜ.', 'ODE에서 속도가 v이고 입자 밀도가 p라면 확률 흐름은 p × v다. SDE와 같은 흐름이 되려면 pₜvₜ = Jₜ로 놓고 pₜ로 나누면 된다.')}</p>
         ${equation('slice-velocity', '<msub><mi>v</mi><mi>t</mi></msub><mo>=</mo><mfrac><msub><mi>J</mi><mi>t</mi></msub><msub><mi>p</mi><mi>t</mi></msub></mfrac><mo>=</mo><msub><mi>b</mi><mi>t</mi></msub><mo>−</mo><mfrac><msubsup><mi>g</mi><mi>t</mi><mn>2</mn></msubsup><mn>2</mn></mfrac><mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub>')}
-        <p class="key-point">${say('The same starting density and the same density equation give the same distribution at the green height t. The dots still differ because they are finite samples.', '출발 분포와 밀도 변화식이 같으므로 초록색 높이 t에서 두 분포가 같다. 화면에는 유한한 개수의 입자를 그려 두 점구름이 조금 다르게 보인다.')}</p>
-        ${equation('slice-law', '<mi>Law</mi><mo>(</mo><msubsup><mi>X</mi><mi>t</mi><mi>SDE</mi></msubsup><mo>)</mo><mo>=</mo><mi>Law</mi><mo>(</mo><msubsup><mi>X</mi><mi>t</mi><mi>ODE</mi></msubsup><mo>)</mo>')}`);
+        <p class="key-point">${say('The same starting density and the same density equation give the same distribution at height t. The displayed points are finite samples.', '출발 분포와 밀도 변화식이 같으므로 높이 t에서 두 분포가 같다. 화면의 점구름은 각 과정에서 뽑은 유한 표본이다.')}</p>
+        ${equation('slice-law', '<mi>Law</mi><mo>(</mo><msubsup><mi>X</mi><mi>t</mi><mi>SDE</mi></msubsup><mo>)</mo><mo>=</mo><mi>Law</mi><mo>(</mo><msubsup><mi>X</mi><mi>t</mi><mi>ODE</mi></msubsup><mo>)</mo>')}
+        <div class="symbol-legend"><span><span class="symbol-mark is-current">${say('Yellow','노랑')}</span>${say('Main variable','지금 보는 변수')}</span>
+        <span><span class="symbol-mark">${say('Green','초록')}</span>${say('Related symbol','함께 읽는 기호')}</span></div>`);
       const clockNote = document.createElement('p');
       clockNote.className = 'math-reading';
       clockNote.textContent = say('The lecture derives probability flow ODE equality in diffusion time. The demonstration uses the generation clock t, which increases toward clean data. Here bₜ is the reverse SDE drift written in that clock, and gₜ depends only on time. The score appears when dividing ∇pₜ by pₜ.', '강의에서는 확산 시각으로 확률 흐름 ODE의 분포 일치를 유도한다. 화면의 t는 데이터 쪽으로 갈수록 커지는 생성 시각이다. bₜ는 이 시각으로 쓴 역시간 SDE의 드리프트이고 gₜ는 시각에만 의존한다. ∇pₜ를 pₜ로 나누면 score인 ∇log pₜ가 나온다.');
@@ -360,6 +375,12 @@
         '<mi>RMSE</mi><mo>=</mo><msqrt><mrow><mfrac><mn>1</mn><mi>n</mi></mfrac><msub><mo>∑</mo><mi>i</mi></msub><msup><mrow><mo>‖</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mi>y</mi><mrow><msub><mi>π</mi><mi>k</mi></msub><mo>(</mo><mi>i</mi><mo>)</mo></mrow></msub><mo>‖</mo></mrow><mn>2</mn></msup></mrow></msqrt>'));
     }
     if (id === 'geometry-section') {
+      visuals.insertAdjacentHTML('beforeend', `<article class="probe-weights">
+        <h3>${say('Which target cluster contributed to the average?', '어느 목표 군집의 속도가 평균에 많이 들어갔을까?')}</h3>
+        <p class="graph-note">${say('Fix the current point x. These are the total conditional weights of the candidate velocities headed to the left, right, and upper target clusters.', '현재 관측점 x를 고정한다. 각 막대는 왼쪽·오른쪽·위쪽 목표 군집으로 가는 속도 후보들의 조건부 가중치를 합한 값이다.')}</p>
+        <div class="weight-bars">${[say('Left','왼쪽'), say('Right','오른쪽'), say('Upper','위쪽')].map(label =>
+          `<div><span>${label}</span><meter aria-label="${label}" min="0" max="1" value="0"></meter><output></output></div>`).join('')}</div>
+      </article>`);
       side.insertAdjacentHTML('beforeend', equation('continuity',
         '<msub><mo>∂</mo><mi>t</mi></msub><msub><mi>p</mi><mi>t</mi></msub><mo>+</mo><mo>∇</mo><mo>·</mo><mo>(</mo><msub><mi>p</mi><mi>t</mi></msub><msub><mi>v</mi><mi>t</mi></msub><mo>)</mo><mo>=</mo><mn>0</mn>'));
     }
@@ -456,6 +477,7 @@
         <p class="caption"><span class="blue">${say('Inward flux', '유입')}</span> · <span class="red">${say('Outward flux', '유출')}</span></p>
         <div class="metric-strip" id="flux-metrics"></div>
         ${figure('flux-history', say('Mass inside the current rectangle over time', '현재 사각형 안의 시간별 확률 질량'), '0 0 660 158')}
+        <p class="plot-result" id="flux-observation"></p>
       </div>
       <div class="figure-notes">
         <h3>${say('Mass balance for a fixed region', '고정된 영역의 질량 수지')}</h3>
@@ -479,6 +501,7 @@
         <p class="caption"><span class="blue">${say('Fine Heun reference','정밀 Heun 기준')}</span> · <span class="learned">${say('One model call','모델 1회')}</span> · <span class="residual">${say('Two model calls','모델 2회')}</span></p>
         <p class="readout" id="learned-compose-case"></p>
         <div class="metric-strip" id="learned-compose-errors"></div>
+        <p class="plot-result" id="composition-observation"></p>
         <div class="prediction-evidence"><div>
           ${figure('learned-compose-inset',say('Endpoint separation on the final time slice','마지막 시간 단면에서 끝점 차이 확대'),'0 0 480 252')}
         </div><div>
@@ -487,7 +510,7 @@
       </div>
       <div class="figure-notes">
         <h3>${say('Accuracy and consistency answer different questions','기준점 정확도와 두 예측의 일치 정도')}</h3>
-        <p class="key-point">${say('Along an exact ODE trajectory, stopping at <span data-symbol="split">u</span> and starting again gives the same endpoint. The velocity field and the state at the restart are the same.', '정확한 ODE 궤적을 따라가다 <span data-symbol="split">u</span>에서 멈춘 뒤 다시 출발해도 끝점은 같다. 같은 속도장에서 바로 그때의 위치를 초기값으로 넣기 때문이다.')}</p>
+        <p class="key-point">${say('Along an exact ODE trajectory, stopping at <span class="symbol-mark" data-symbol="split">u</span> and starting again gives the same endpoint. The velocity field and the state at the restart are the same.', '정확한 ODE 궤적을 따라가다 <span class="symbol-mark" data-symbol="split">u</span>에서 멈춘 뒤 다시 출발해도 끝점은 같다. 같은 속도장에서 바로 그때의 위치를 초기값으로 넣기 때문이다.')}</p>
         ${equation('exact-join','<msub><mi>Φ</mi><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>∘</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>=</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub>')}
         <p class="key-point">${say('The fitted model restarts from a predicted state. Its first error changes the input to the second call, so the equality becomes a check on the model.', '학습 모델의 두 번째 호출은 첫 번째 예측값에서 시작한다. 첫 오차가 다음 호출의 입력에 들어가므로, 아래 식으로 두 예측이 얼마나 일치하는지 확인한다.')}</p>
         ${equation('learned-join','<msub><mover><mi>Φ</mi><mo>^</mo></mover><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>∘</mo><msub><mover><mi>Φ</mi><mo>^</mo></mover><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>≈</mo><msub><mover><mi>Φ</mi><mo>^</mo></mover><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub>')}
@@ -499,7 +522,9 @@
 
   const exposure = byId('exposure');
   const space = byId('space-section');
-  space.after(details(say('Additional views · 2D snapshots and projected density', '보조 그림 · 2D 단면과 투영 밀도'), [exposure]));
+  const surface = space.querySelector('.supporting-plots');
+  space.append(details(say('Density surface at the selected time', '선택한 시각의 밀도 곡면'), [surface]));
+  space.after(details(say('Additional views · 2D snapshots and trajectories', '보조 그림 · 2D 단면과 궤적'), [exposure]));
   const cost = byId('cost-section');
   const approximation = byId('approximation');
   const numerical = details(say('Numerical background · field error and integration cost', '수치 적분 배경 · 속도장 오차와 평가 비용'), [approximation, cost]);
@@ -543,6 +568,7 @@
   // Match only the MathML tokens that have a counterpart in a control or plot.
   const symbolContexts = [
     ['#space-section .equation, #geometry-section .equation, [data-equation="mass-balance"], .mean-flow-equation, .dye-tank math, [data-equation="dye-density"], [data-equation="dye-flux"], [data-equation="dye-mean"], [data-equation="dye-composition"]', 't', 'time'],
+    ['[data-equation="slice-flux"], [data-equation="slice-velocity"]', 'p', 'density'],
     ['#eq-mean, #eq-bridge', 'x', 'probe'],
     ['[data-equation="mass-balance"]', 'A', 'region'],
     ['[data-equation="permutation"], [data-equation="endpoint-error"]', 'k', 'shift'],
