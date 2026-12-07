@@ -5,24 +5,24 @@
   const say = (en, kr) => ko ? kr : en;
   const byId = id => document.getElementById(id);
   const sections = [
-    ['exposure', 'Marginals and trajectories', '주변분포와 궤적'],
-    ['space-section', 'Time slices and geometry', '시간 단면과 궤적의 기하'],
-    ['geometry-section', 'Conditional velocity', '조건부 속도와 평균'],
-    ['approximation', 'Field and discretization errors', '속도장 오차와 이산화 오차'],
-    ['cost-section', 'Field evaluation budget', '함수 평가 예산'],
-    ['map-section', 'Output measure and assignment', '출력 측도와 입력별 대응'],
-    ['flow-map', 'Composition of flow maps', '흐름 사상의 합성'],
-    ['dye', 'Dye spreading and rotation', '물감 확산과 회전']
+    ['exposure', 'Particle clouds and individual paths in the SDE and ODE', 'SDE와 ODE의 입자 분포와 개별 궤적'],
+    ['space-section', 'SDE and ODE paths on a 3D time axis', '3D 시간축에서 보는 SDE·ODE 입자 경로'],
+    ['geometry-section', 'Weighted average of velocities at one point', '한 위치를 지나는 입자들의 속도 가중 평균'],
+    ['approximation', 'Effects of score bias and step size', 'score 편향과 적분 스텝 크기의 영향'],
+    ['cost-section', 'Euler and Heun at equal evaluation counts', '같은 평가 횟수에서의 Euler·Heun 비교'],
+    ['map-section', 'Reassigning the same endpoints to different inputs', '같은 도착점을 서로 다른 출발점에 배정'],
+    ['flow-map', 'ODE endpoints with and without a time split', 'ODE 적분을 한 구간과 두 구간으로 나눈 끝점 비교'],
+    ['dye', 'Dye concentration and tracer paths with rotation', '회전하는 물감의 농도와 추적 입자 경로']
   ];
   const link = ([id, en, kr]) => `<a href="#${id}">${say(en, kr)}</a>`;
   byId('contents').setAttribute('aria-label', say('Contents', '목차'));
   byId('contents').innerHTML = [0, 1, 2, 5, 6, 7].map(i => link(sections[i])).join('');
   const overview = [
-    [0, 'Which part of the motion can a density describe?', '분포로 알 수 있는 것은 어디까지인가?'],
+    [0, 'Compare a time slice of the particle clouds with the path of one initial particle.', '같은 시각의 점구름을 비교하고, 같은 출발점에서 나온 입자 하나를 따라간다.'],
     [2, 'Average possible velocities at each location.', '같은 위치를 지나는 속도를 평균한다.'],
     [5, 'Track which endpoint belongs to each input.', '출발점마다 어느 끝점에 닿는지 따로 본다.'],
     [6, 'Compose the motion over two time intervals.', '시간 구간을 나눠 각 구간의 이동을 합성한다.'],
-    [7, 'Calculate all four steps for one dye drop.', '물감 한 방울로 앞의 관계를 직접 계산한다.']
+    [7, 'Compare dye concentration and tracer endpoints with and without rotation.', '회전을 더했을 때 물감 농도와 추적점의 도착 위치를 비교한다.']
   ];
   document.querySelector('.roadmap').innerHTML = overview
     .map(([i, en, kr]) => `<li>${link(sections[i])}<small>${say(en, kr)}</small></li>`).join('');
@@ -32,10 +32,13 @@
     if (node) node.textContent = say(en, kr);
   }
 
-  copy('title', 'From marginals to flow maps', '주변분포에서 흐름 사상까지');
+  copy('title', 'Particle Trajectories, Velocity Fields, and Endpoints in Diffusion Models', '확산 모델의 입자 궤적·속도장·도착점');
   copy('intro',
-    'If two processes have the same distribution at every time, what can still differ about their motion?',
-    '매 시각 분포가 같아도 두 과정의 이동은 어디까지 다를 수 있을까?');
+    'The same initial particles follow a reverse SDE and a probability flow ODE. Compare where the particles cluster, how one particle moves, and where it arrives.',
+    '같은 초기 입자들을 역 SDE와 확률 흐름 ODE로 움직인다. 매 시각 입자가 모이는 위치를 비교한 뒤, 입자 하나가 지나간 경로와 도착점을 살펴본다.');
+  for (const [id, en, kr] of sections.slice(0, 6)) {
+    byId(id).querySelector('h2').textContent = say(en, kr);
+  }
   copy('modelnote',
     'The main experiments use a Gaussian source and a smooth three-cluster target. The final example uses a separate radial diffusion model.',
     '본 실험은 가우시안 출발 분포와 매끄러운 세 군집 목표 분포를 사용한다. 마지막 예에서는 반지름 방향으로 퍼지는 별도의 확산 모형을 사용한다.');

@@ -221,8 +221,8 @@ const synthesisPlay = byId('synthesis-play');
 const synthesisSteps = byId('synthesis-steps');
 const examples = [...byId('synthesis-source').children];
 const synthesisTitles = [
-  say('Density', '분포'), say('Velocity field', '속도장'),
-  say('Endpoint assignment', '끝점 대응'), say('Flow map', '흐름 사상')
+  say('Equal dye concentration', '같은 물감 농도'), say('Average of opposite rotations', '반대 회전 속도의 평균'),
+  say('Two tracer endpoints', '추적점의 두 도착 위치'), say('Motion split at the midpoint', '중간 시각에서 나눈 이동')
 ];
 const q = t => 1 + t;
 const startPoint = [1, 0];
