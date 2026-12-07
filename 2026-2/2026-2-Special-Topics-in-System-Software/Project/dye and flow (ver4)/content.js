@@ -24,7 +24,7 @@
     return `<a href="#${id}"><span class="index-number">${sectionLabel(i)}</span><span>${say(en, kr)}</span></a>`;
   }).join('');
   const overview = [
-    [0, 'Compare a time slice of the particle clouds with the path of one initial particle.', '같은 시각의 점구름을 비교하고, 같은 출발점에서 나온 입자 하나를 따라간다.'],
+    [0, 'Add Gaussian noise, then compare stochastic and deterministic paths with the same time marginals.', '가우시안 잡음으로 데이터 구조를 흐린 뒤, 같은 시각별 분포를 따르는 두 경로를 비교한다.'],
     [2, 'Average possible velocities at each location.', '같은 위치를 지나는 속도를 평균한다.'],
     [5, 'Track which endpoint belongs to each input.', '출발점마다 어느 끝점에 닿는지 따로 본다.'],
     [6, 'Check whether a finite-time map agrees with the composition of two shorter maps.', '한 구간의 흐름 사상과 두 구간의 합성이 같은 도착점을 주는지 확인한다.'],
@@ -34,12 +34,12 @@
     .map(([i, en, kr]) => `<li>${link(sections[i])}<small>${say(en, kr)}</small></li>`).join('');
 
   const lectureOutline = [
-    ['Variational models', '변분 관점', 'Forward noising sets the generation problem. The demo begins with its continuous-time formulation.', '정방향 잡음 과정이 생성 문제를 정한다. 본문은 이를 연속시간으로 옮긴 뒤부터 다룬다.'],
+    ['Variational models', '변분 관점', 'Section 1 visualizes Gaussian corruption of the data. Its affine schedule is a continuous analogue of the forward noising step.', '1번에서 데이터에 가우시안 잡음을 섞는다. 연속시간 아핀 스케줄로 정방향 잡음 과정을 보여준다.'],
     ['Score estimation', 'Score 추정', 'The score gives a local log-density gradient. The analytic benchmark supplies it exactly.', 'score는 로그 밀도의 국소 기울기다. 기준 실험에서는 해석식으로 정확한 값을 구한다.'],
     ['Reverse SDE and probability flow', '역 SDE와 확률 흐름', 'Sections 1–2 compare common marginals and different sample paths.', '1–2번에서 시각별 주변분포와 개별 입자 경로를 비교한다.'],
     ['Flow Matching', 'Flow Matching', 'Section 3 constructs the marginal velocity by averaging conditional velocities.', '3번에서 조건부 속도를 평균해 주변 속도장을 구성한다.'],
     ['Unified predictions', '예측 대상의 통합', 'Section 3 compares the conditional mean with the score-based expression for the same Gaussian path.', '3번에서 같은 가우시안 경로의 조건부 평균과 score로 구한 속도를 대조한다.'],
-    ['Guidance', '조건부 유도', 'Guidance changes the field to favor a condition. The main comparison holds the target marginal evolution fixed.', 'Guidance는 조건을 반영하도록 장을 바꾼다. 본문의 주 비교에서는 목표 주변분포의 변화를 고정한다.'],
+    ['Guidance', '조건부 유도', 'Section 3 changes the score by conditioning on one mixture component and compares the resulting field at a fixed time.', '3번에서 혼합분포의 군집 하나를 조건으로 줬을 때 같은 시각의 score가 어떻게 달라지는지 비교한다.'],
     ['Numerical sampling', '수치 샘플링', 'The supplementary comparison measures integration error under matched field evaluations.', '수치 비교에서는 속도장 평가 횟수를 맞춘 뒤 적분 오차를 비교한다.'],
     ['Distillation objectives', '증류의 목표', 'Section 4 distinguishes output-distribution matching from input-to-endpoint matching.', '4번에서 출력분포 일치와 입력별 도착점 일치를 구분한다.'],
     ['Finite-time flow maps', '유한 시간의 흐름 사상', 'Section 5 connects instantaneous velocity, the Mean Flow chord, and composition across intervals.', '5번에서 순간 속도, Mean Flow의 평균 속도, 구간 간 합성을 연결한다.']
@@ -56,8 +56,8 @@
 
   copy('title', 'Different Particle Paths for the Same Distribution in Diffusion Models', '확산 모델에서 같은 분포를 만드는 서로 다른 입자 경로');
   copy('intro',
-    'A reverse SDE and its probability flow ODE share time marginals under the exact score. We compare sample paths, construct a velocity field by conditional averaging, and examine the extra constraints imposed by an input-to-endpoint map.',
-    '정확한 score를 쓰면 역시간 SDE와 이에 대응하는 확률 흐름 ODE의 시각별 주변분포는 일치한다. 두 과정의 개별 궤적을 비교하고, 조건부 평균으로 속도장을 구성한 뒤, 입력과 도착점 사이의 대응에 어떤 조건이 더 필요한지 살펴본다.');
+    'Gaussian noise obscures the target clusters. To go back toward the data, a time-dependent score determines the reverse SDE and probability flow ODE. Their shared marginals motivate the next question: how much of the individual motion does a density determine?',
+    '가우시안 잡음이 커지면 데이터의 군집 구조가 흐려진다. 잡음에서 데이터로 돌아갈 때는 각 시각의 score로 역시간 SDE와 확률 흐름 ODE를 정한다. 두 과정이 같은 주변분포를 따른다면, 그 분포로 개별 입자의 이동을 어디까지 알 수 있을까?');
   for (const [id, en, kr] of sections.slice(0, 6)) {
     byId(id).querySelector('h2').textContent = say(en, kr);
   }
@@ -137,7 +137,11 @@
       <figcaption><strong>${say('Flow tank viewed from the side', '흐름 수조의 옆면')} <output id="dye-tank-time"></output></strong>
         <span>${say('Numerical dye transport under a prescribed downward flow with vortices and diffusion. The comparison below switches to radial symmetry to isolate rotation.', '아래 방향 흐름에 소용돌이를 더하고, 확산과 함께 물감 농도가 어떻게 바뀌는지 수치적으로 계산한다. 이어지는 비교에서는 회전의 효과만 확인할 수 있도록 원형 대칭 모형을 사용한다.')}</span>
         <math><mrow><msub><mo>∂</mo><mi>t</mi></msub><mi>c</mi><mo>+</mo><mi>u</mi><mo>·</mo><mo>∇</mo><mi>c</mi><mo>=</mo><mi>D</mi><msup><mo>∇</mo><mn>2</mn></msup><mi>c</mi></mrow></math></figcaption>
-      <div class="tank-toolbar"><button id="tank-replay" type="button" aria-controls="dye-tank">${say('Replay dye release', '물감 투입 다시 보기')}</button></div>
+      <div class="tank-toolbar">
+        <button id="tank-replay" type="button" aria-controls="dye-tank">${say('Replay dye release', '물감 투입 다시 보기')}</button>
+        <button id="tank-random" type="button" aria-controls="dye-tank">${say('Randomize inlet and currents', '투입점·물길 무작위 변경')}</button>
+        <output id="tank-preset"></output>
+      </div>
       <div class="tank-diagram">
         <div class="tank-air" aria-hidden="true">
           <span class="tank-nozzle"></span><span class="tank-inlet-label">${say('Dye inlet', '물감 투입점')}</span>
@@ -145,12 +149,25 @@
         <div class="tank-water">
           <canvas id="dye-tank" width="300" height="104" role="img"
             aria-label="${say('Side-view dye concentration inside the tank','수조 옆면에 보이는 물감 농도')}"></canvas>
+          <svg id="tank-flow-overlay" viewBox="0 0 300 104" aria-hidden="true"></svg>
           <span class="tank-surface-label">${say('Water surface', '수면')}</span>
-          <span class="tank-direction">${say('Downward flow','물의 흐름')} <span aria-hidden="true">↓</span></span>
+          <span class="tank-direction">${say('Mean downward flow','아래 방향의 평균 흐름')} <span aria-hidden="true">↓</span></span>
         </div>
-        <div class="tank-bottom">${say('Observation window · concentration is mapped to blue intensity','수조 관측 영역 · 물감 농도가 높을수록 진한 파랑')}</div>
+        <div class="tank-bottom">
+          <span><i class="tank-key dye-color"></i>${say('Dye concentration', '물감 농도')}</span>
+          <span><i class="tank-key current-color"></i>${say('Water velocity', '물의 속도')}</span>
+          <span><i class="tank-key tracer-color"></i>${say('A tracer carried by the water', '물의 흐름을 따르는 추적점')}</span>
+        </div>
       </div>
     </figure>
+    <div class="tank-bridge">
+      <h3>${say('From the tank to the controlled comparison below', '수조에서 바로 아래 네 장면으로')}</h3>
+      <ol>
+        <li>${say('Blue intensity is the concentration c. The arrows show water velocity u. The marked tracer follows u, while the dye both moves with the water and diffuses.', '파랑의 진하기는 농도 c다. 화살표는 물의 속도 u다. 표시한 추적점은 물의 속도를 따라가고, 물감은 물을 따라 이동하면서 주변으로 확산한다.')}</li>
+        <li>${say('The concentration flux is J = cu − D∇c. This plays the role of pₜvₜ in Section 3: its divergence determines how the density changes.', '농도 흐름은 J = cu − D∇c다. 3번의 pₜvₜ와 같은 역할을 한다. 흐름의 발산이 어느 위치에서 농도가 얼마나 변하는지 결정한다.')}</li>
+        <li>${say('The four panels replace the tank current with radial spreading plus an optional rigid rotation. That controlled model isolates a part of the velocity that changes tracer paths while preserving the concentration.', '아래에서는 수조의 복잡한 물길을 반지름 방향 확산과 강체 회전으로 단순화한다. 그 결과 농도는 그대로인데 추적점의 경로를 바꾸는 속도 성분을 따로 확인할 수 있다.')}</li>
+      </ol>
+    </div>
     <p class="worked-setup"><strong>${say('Example parameters', '계산 설정')}</strong>
       <math><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mi>t</mi><mo>,</mo><mspace width=".5em"></mspace><mi>D</mi><mo>=</mo><mn>½</mn><mo>,</mo><mspace width=".5em"></mspace><mi>x</mi><mo>=</mo><mo>(</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>)</mo><mo>,</mo><mspace width=".5em"></mspace><mi>ω</mi><mo>=</mo><mi>π</mi><mo>/</mo><mn>2</mn></math>
     </p>
@@ -203,6 +220,14 @@
     </dl>
     <p class="caption">${say('The velocity fields describe deterministic transport of a two-dimensional diffusion density on an unbounded plane.', '경계 없는 평면에서 2차원 확산의 농도 변화를 나타내는 결정론적 수송 모형이다.')}</p>
   </section>`;
+  byId('dye').insertAdjacentHTML('beforeend', `<div class="application-result">
+    <h3>${say('What the tank example establishes', '수조 예제에서 확인한 결과')}</h3>
+    <dl>
+      <dt>${say('Observed field','관측하는 양')}</dt><dd>${say('Dye concentration is a scalar field. In the radial comparison, every time slice has the same concentration with or without rotation.', '관측량은 물감 농도다. 원형 대칭 비교에서는 회전 여부와 관계없이 매 시각 같은 농도가 보인다.')}</dd>
+      <dt>${say('Motion hidden from the image','농도 영상에 드러나지 않는 이동')}</dt><dd>${say('At t = 1 the same tracer reaches (√2, 0) or (0, √2). The endpoints are 2 units apart even though the analytic concentration difference is zero.', 't = 1에서 같은 추적 입자는 (√2, 0) 또는 (0, √2)에 도착한다. 농도 차이는 0이지만 도착점 사이 거리는 2다.')}</dd>
+      <dt>${say('What requires more information','추가 정보가 필요한 경우')}</dt><dd>${say('To recover that rotation from the tank, measure velocity or track labeled particles over time. The exact equality above relies on radial symmetry; the upper tank scene uses a more general prescribed flow.', '수조의 회전을 구별하려면 시간에 따른 표식 입자의 위치나 유속을 관측해야 한다. 농도의 정확한 일치는 원형 대칭에 의존하며, 위쪽 수조 장면은 더 일반적인 흐름을 사용한다.')}</dd>
+    </dl>
+  </div>`);
 
   const notes = [
     ['exposure',
@@ -388,6 +413,35 @@
     graph.setAttribute('aria-describedby', id + '-description');
   }
 
+  byId('exposure').querySelector('.figure-layout').insertAdjacentHTML('beforebegin', `<div class="course-lab" id="noise-lab">
+    <div class="figure-layout"><div class="figure-visuals">
+      <h3>${say('Gaussian corruption of the target clusters', '정방향 잡음으로 군집 구조가 사라지는 과정')}</h3>
+      ${range('noise-amount', say('Noise coefficient τ', '잡음 계수 τ'), 0, 1, .01, .38)}
+      <svg id="noise-graph" viewBox="0 0 690 270" role="img" aria-label="${say('Target data and the same samples mixed with Gaussian noise','깨끗한 데이터와 같은 표본에 잡음을 섞은 결과')}"></svg>
+    </div><div class="figure-notes">
+      <h3>${say('From data to noise', '데이터에서 잡음으로')}</h3>
+      ${equation('forward-noise','<msub><mi>Z</mi><mi>τ</mi></msub><mo>=</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>τ</mi><mo>)</mo><mi>Y</mi><mo>+</mo><mi>τ</mi><mi>ε</mi><mo>,</mo><mspace width=".5em"/><mi>ε</mi><mo>∼</mo><mi>𝒩</mi><mo>(</mo><mn>0</mn><mo>,</mo><mi>I</mi><mo>)</mo>')}
+      <p class="key-point">${say('τ increases in the noising direction. The rest of the demo uses generation time t = 1 − τ. Each point keeps the same clean sample and noise draw as the slider moves.', 'τ가 커지는 방향이 정방향 잡음 과정이다. 이후 그림에서는 생성 시각 t = 1 − τ를 쓴다. 슬라이더를 움직여도 각 점에 대응하는 깨끗한 표본과 잡음은 고정된다.')}</p>
+      <p class="key-point">${say('At a given noise level the score is the gradient of log density. In this Gaussian model it can be evaluated exactly for the SDE and ODE below.', '각 잡음 수준의 score는 로그 밀도의 기울기다. 이 가우시안 모형에서는 아래 SDE와 ODE에 필요한 score를 해석적으로 계산할 수 있다.')}</p>
+    </div></div>
+  </div>`);
+
+  byId('geometry-section').querySelector('.figure-layout').insertAdjacentHTML('afterend', `<div class="course-lab" id="guidance-lab">
+    <div class="figure-layout"><div class="figure-visuals">
+      <h3>${say('How a class condition changes the score', '군집 조건을 주었을 때 score가 바뀌는 방향')}</h3>
+      <p class="graph-note">${say('Choose a component and click the plane to move the observation point. Both arrows originate at the same point and time.', '군집을 선택하고 평면을 클릭하면 관측점이 이동한다. 두 화살표는 같은 위치와 시각에서 계산한다.')}</p>
+      <div class="controls">${range('guide-time', say('Generation time t','생성 시각 t'), .05, .95, .01, .66)}
+        <label for="guide-class">${say('Condition','조건')}<select id="guide-class">${[1,2,3].map(i=>`<option value="${i-1}">${say('Cluster','군집')} ${i}</option>`).join('')}</select></label></div>
+      <svg id="guide-graph" viewBox="0 0 620 320" role="img" aria-label="${say('Score arrows with and without a class condition','군집 조건을 주기 전후의 score 화살표')}"></svg>
+      <p class="caption"><span class="blue">${say('Unconditional score','무조건 score')}</span> · <span class="red">${say('Conditional score','조건부 score')}</span></p>
+      <p class="readout" id="guide-result"></p>
+    </div><div class="figure-notes">
+      <h3>${say('Bayes decomposition', '베이즈 분해')}</h3>
+      ${equation('guided-score','<mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>|</mo><mi>c</mi><mo>)</mo><mo>=</mo><mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>+</mo><mo>∇</mo><mi>log</mi><msub><mi>p</mi><mi>t</mi></msub><mo>(</mo><mi>c</mi><mo>|</mo><mi>x</mi><mo>)</mo>')}
+      <p class="key-point">${say('The extra term favors locations where class c has higher posterior probability. The red contours are the exact conditional density at the selected time.', '추가 항은 군집 c의 사후 확률이 커지는 방향을 더한다. 빨간 등고선은 선택한 시각의 정확한 조건부 밀도다.')}</p>
+      <p class="key-point">${say('This is exact class conditioning with unit guidance strength. The contours show a fixed-time density; the panel does not infer the output of arbitrary-strength guidance.', '이 그림은 강도 1의 정확한 군집 조건화다. 등고선은 고정된 한 시각의 밀도이며, 임의의 guidance 강도에서 샘플러가 만드는 최종 분포는 별개의 문제다.')}</p>
+    </div></div>
+  </div>`);
   const cost = byId('cost-section');
   const approximation = byId('approximation');
   const appendix = details(say('Numerical check · field error and integration cost', '수치 비교 · 속도장 오차와 적분 비용'), []);

@@ -483,32 +483,80 @@ const dyeDiffusion = .0008 * tankDt / tankDx ** 2;
 const gridSize = tank.width * tank.height;
 const previousX = new Float32Array(gridSize);
 const previousY = new Float32Array(gridSize);
-const initialDye = new Float32Array(gridSize);
-const tankStates = [initialDye];
-const vortices = [[1.45, .37, 12, .24], [1.64, .60, -14, .22], [1.72, .79, 9, .27]];
+const tankStates = [];
+const defaultVortices = [[1.45, .37, 12, .24], [1.64, .60, -14, .22], [1.72, .79, 9, .27]];
+const tankDiagram = tank.closest('.tank-diagram');
 let lastTankFrame = -1;
+let tankVectors = '';
+let tankTrace = [];
 
-for (let row = 0; row < tank.height; row++) {
-  const y = row * tankDx;
-  for (let col = 0; col < tank.width; col++) {
-    const x = col * tankDx;
-    const i = row * tank.width + col;
-    let vx = .32 * (y - .18);
-    let vy = .61;
-    for (const [cx, cy, spin, radius] of vortices) {
-      const dx = x - cx;
-      const dy = y - cy;
-      const angular = spin * Math.exp(-(dx * dx + dy * dy) / radius ** 2);
-      vx -= angular * dy;
-      vy += angular * dx;
-    }
-    previousX[i] = col - vx * tankDt / tankDx;
-    previousY[i] = row - vy * tankDt / tankDx;
-    const center = 1.53 + .019 * Math.sin(71 * y);
-    initialDye[i] = Math.exp(-(((x - center) / .042) ** 2 + ((y - .155) / .081) ** 2))
-      + .42 * Math.exp(-(((x - 1.49) / .081) ** 2 + ((y - .245) / .034) ** 2));
+function tankVelocity(x, y, vortices) {
+  let vx = .32 * (y - .18);
+  let vy = .61;
+  for (const [cx, cy, spin, radius] of vortices) {
+    const dx = x - cx;
+    const dy = y - cy;
+    const angular = spin * Math.exp(-(dx * dx + dy * dy) / radius ** 2);
+    vx -= angular * dy;
+    vy += angular * dx;
   }
+  return [vx, vy];
 }
+
+function setTankScenario(seed) {
+  const random = M.rng(seed);
+  const spread = () => 2 * random() - 1;
+  const inlet = seed ? 1.55 + .45 * spread() : 1.53;
+  const width = seed ? .04 + .017 * spread() : .042;
+  const vortices = seed ? defaultVortices.map(([x, y, spin, radius]) =>
+    [x + .32 * spread(), y + .08 * spread(), spin + 7 * spread(), radius + .04 * spread()]
+  ) : defaultVortices;
+  const initialDye = new Float32Array(gridSize);
+  for (let row = 0; row < tank.height; row++) {
+    const y = row * tankDx;
+    for (let col = 0; col < tank.width; col++) {
+      const x = col * tankDx;
+      const i = row * tank.width + col;
+      const [vx, vy] = tankVelocity(x, y, vortices);
+      previousX[i] = col - vx * tankDt / tankDx;
+      previousY[i] = row - vy * tankDt / tankDx;
+      const center = inlet + .019 * Math.sin(71 * y);
+      initialDye[i] = Math.exp(-(((x - center) / width) ** 2 + ((y - .155) / .081) ** 2))
+        + .42 * Math.exp(-(((x - inlet + .04) / .081) ** 2 + ((y - .245) / .034) ** 2));
+    }
+  }
+  let arrows = '';
+  for (let y = 11; y < tank.height - 7; y += 14) {
+    for (let x = 14; x < tank.width - 12; x += 20) {
+      const [vx, vy] = tankVelocity(x * tankDx, y * tankDx, vortices);
+      const speed = Math.hypot(vx, vy);
+      if (speed < .035) continue;
+      const scale = Math.min(9 / speed, 7);
+      const endX = x + scale * vx;
+      const endY = y + scale * vy;
+      const theta = Math.atan2(vy, vx);
+      arrows += `M${x},${y} L${num(endX)},${num(endY)}`;
+      for (const offset of [-.56, .56]) {
+        arrows += ` M${num(endX)},${num(endY)} L${num(endX - 2 * Math.cos(theta + offset))},${num(endY - 2 * Math.sin(theta + offset))}`;
+      }
+    }
+  }
+  tankVectors = `<path d="${arrows}" fill="none" stroke="#376470" stroke-opacity=".52" stroke-width=".62"/>`;
+  tankTrace = [[inlet, .16]];
+  for (let step = 0; step < 78; step++) {
+    const p = tankTrace.at(-1);
+    const initial = tankVelocity(...p, vortices);
+    const mid = p.map((value, j) => value + .5 * tankDt * initial[j]);
+    const v = tankVelocity(...mid, vortices);
+    tankTrace.push(p.map((value, j) => value + tankDt * v[j]));
+  }
+  tankStates.length = 0;
+  tankStates.push(initialDye);
+  lastTankFrame = -1;
+  tankDiagram.style.setProperty('--tank-inlet', (100 * inlet / (tank.width * tankDx)).toFixed(2) + '%');
+  byId('tank-preset').value = seed ? say('Seed ', '시드 ') + seed : say('Baseline flow', '기본 물길');
+}
+setTankScenario(0);
 
 function dyeAt(grid, x, y) {
   if (x < 0 || y < 0 || x >= tank.width || y >= tank.height) return 0;
@@ -554,6 +602,12 @@ function drawDyeTank(progress) {
     pixels[offset + 3] = 255;
   }
   tankContext.putImageData(tankFrame, 0, 0);
+  const trace = tankTrace.slice(0, frame + 1);
+  const project = ([x, y]) => [x / tankDx, y / tankDx];
+  byId('tank-flow-overlay').innerHTML = tankVectors
+    + polyline(trace, project, '#995216', .92)
+    + dot(trace.at(-1), project, '#fff4e2', 2.6)
+    + dot(trace.at(-1), project, '#995216', 2);
 }
 
 const tankReplay = byId('tank-replay');
@@ -565,6 +619,15 @@ function stopTankReplay() {
   tankReplay.textContent = say('Replay dye release', '물감 투입 다시 보기');
   tankReplay.setAttribute('aria-pressed', 'false');
 }
+
+byId('tank-random').addEventListener('click', () => {
+  pauseSynthesis();
+  stopTankReplay();
+  const [random] = crypto.getRandomValues(new Uint32Array(1));
+  setTankScenario(1 + random % 999999);
+  drawDyeTank(0);
+  tankReplay.click();
+});
 
 tankReplay.addEventListener('click', () => {
   if (tankReplayFrame) return stopTankReplay();
@@ -668,6 +731,103 @@ document.addEventListener('visibilitychange', () => {
 pauseSynthesis();
 stopTankReplay();
 drawSynthesis(0, 0);
+
+const noiseAmount = byId('noise-amount');
+const clusterColors = ['#397b9f', '#a85567', '#778650'];
+const noiseRng = M.rng(619);
+const gaussian = () => Math.sqrt(-2 * Math.log(noiseRng())) * Math.cos(2 * Math.PI * noiseRng());
+const forwardSamples = Array.from({ length: 150 }, (_, i) => {
+  const component = i % M.means.length;
+  return {
+    clean: M.means[component].map(x => x + M.sigma * gaussian()),
+    noise: [gaussian(), gaussian()],
+    color: clusterColors[component]
+  };
+});
+
+function drawNoise() {
+  const tau = Number(noiseAmount.value);
+  byId('noise-amount-value').value = fmt(tau, 2);
+  byId('noise-graph').innerHTML = [0, 1].map(index => {
+    const center = index ? 518 : 172;
+    const project = ([x, y]) => [center + 40 * x, 139 - 40 * y];
+    const grid = `<rect x="${center - 155}" y="21" width="310" height="230" rx="4" fill="#f8fbfd" stroke="#e1e9ed"/>`
+      + polyline([[-3, 0], [3, 0]], project, '#cad9e1', .8)
+      + polyline([[0, -2.5], [0, 2.5]], project, '#cad9e1', .8);
+    const title = index ? say('After adding noise', '잡음을 섞은 표본') : say('Clean target', '깨끗한 목표 표본');
+    const cloud = forwardSamples.map(({ clean, noise, color }, i) => {
+      const point = index ? clean.map((x, j) => (1 - tau) * x + tau * noise[j]) : clean;
+      const trace = index && i % 25 === 0 ? polyline([clean, point], project, color + '65', 1, '2 3') : '';
+      return trace + dot(point, project, color + 'b5', i % 25 === 0 ? 3 : 2.15);
+    }).join('');
+    return grid + `<text x="${center}" y="15" text-anchor="middle" fill="${ink}">${title}</text>` + cloud;
+  }).join('');
+}
+
+noiseAmount.addEventListener('input', () => {
+  drawNoise();
+  emphasizeSection(noiseAmount, ['forward-noise']);
+});
+drawNoise();
+
+const guideSvg = byId('guide-graph');
+const guideTime = byId('guide-time');
+const guideClass = byId('guide-class');
+const guideProbe = [.25, .18];
+const guideProject = ([x, y]) => [310 + x * 64, 160 - y * 64];
+const guideClamp = x => Math.max(-1.45, Math.min(1.45, x));
+
+function drawGuidance() {
+  const t = Number(guideTime.value);
+  const c = Number(guideClass.value);
+  const { b, v } = M.stats(t);
+  const center = M.means[c].map(x => b * x);
+  const one = M.score(guideProbe, t);
+  const two = center.map((x, j) => (x - guideProbe[j]) / v);
+  const scale = .78 / Math.max(1, Math.hypot(...one), Math.hypot(...two));
+  const unconditional = guideProbe.map((x, j) => x + scale * one[j]);
+  const conditional = guideProbe.map((x, j) => x + scale * two[j]);
+  const posterior = M.posterior(guideProbe, t)[c];
+  let graph = '<rect x="90" y="10" width="440" height="300" rx="4" fill="#f9fbfc" stroke="#e1e9ed"/>';
+  graph += polyline([[-3.2, 0], [3.2, 0]], guideProject, '#cad8e0', 1)
+    + polyline([[0, -2.2], [0, 2.2]], guideProject, '#cad8e0', 1);
+  for (const segment of G.contours(M.density, t, 2.3, 29)) graph += polyline(segment, guideProject, '#7f9cad', .95);
+  for (const k of [.7, 1.4, 2]) {
+    const contour = circlePoints(k * Math.sqrt(v)).map(([x, y]) => [x + center[0], y + center[1]]);
+    graph += polyline(contour, guideProject, '#b36575', 1.3, '4 4');
+  }
+  guideSvg.innerHTML = graph + projectedVector(guideProbe, unconditional, guideProject, blue, 2.5)
+    + projectedVector(guideProbe, conditional, guideProject, red, 2.5)
+    + dot(guideProbe, guideProject, ink, 4)
+    + label(guideProbe, guideProject, 'x', ink, 7, -7)
+    + label(center, guideProject, 'c = ' + (c + 1), red, 7, 14);
+  byId('guide-time-value').value = fmt(t, 2);
+  byId('guide-result').textContent = `pₜ(c | x) = ${fmt(posterior)} · ${say('condition-induced score change', '조건에 따른 score 변화량')} = ${fmt(Math.hypot(...two.map((x, j) => x - one[j])))}`;
+}
+
+function updateGuidance(control) {
+  drawGuidance();
+  emphasizeSection(control, ['guided-score']);
+}
+
+guideTime.addEventListener('input', () => updateGuidance(guideTime));
+guideClass.addEventListener('change', () => updateGuidance(guideClass));
+guideSvg.setAttribute('tabindex', '0');
+guideSvg.addEventListener('pointerdown', event => {
+  const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(guideSvg.getScreenCTM().inverse());
+  guideProbe[0] = guideClamp((point.x - 310) / 64);
+  guideProbe[1] = guideClamp((160 - point.y) / 64);
+  updateGuidance(guideSvg);
+});
+guideSvg.addEventListener('keydown', event => {
+  const shifts = { ArrowLeft: [-.08, 0], ArrowRight: [.08, 0], ArrowDown: [0, -.08], ArrowUp: [0, .08] };
+  const shift = shifts[event.key];
+  if (!shift) return;
+  event.preventDefault();
+  guideProbe.forEach((x, j) => { guideProbe[j] = guideClamp(x + shift[j]); });
+  updateGuidance(guideSvg);
+});
+drawGuidance();
 
 const pageHeader = document.querySelector('.project-header');
 const headerSize = new ResizeObserver(() => {

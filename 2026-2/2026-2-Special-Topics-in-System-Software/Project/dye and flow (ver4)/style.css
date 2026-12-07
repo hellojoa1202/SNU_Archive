@@ -188,3 +188,28 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 .tank-direction { right: 9px; top: 18%; text-align: center; }
 .tank-direction span { display: block; font-size: clamp(14px, 3vw, 25px); line-height: 1.2; color: #39789b; }
 .tank-bottom { padding: 5px 0 0; text-align: right; color: var(--muted); font-size: 11px; }
+
+.course-lab { margin: 18px 0 25px; padding: 15px 0; border-block: 1px solid #e3edf2; }
+.course-lab h3 { margin-bottom: 8px; }
+.course-lab svg { display: block; width: 100%; height: auto; font-size: 14px; }
+#noise-lab label { max-width: 280px; }
+#guide-graph { cursor: crosshair; }
+#guidance-lab .controls { margin: 9px 0; }
+.application-result { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 10px; }
+.application-result dl { display: grid; grid-template-columns: minmax(90px, auto) minmax(0, 1fr); gap: 6px 12px; margin: 8px 0; color: #495866; font-size: 12px; }
+.application-result dt { color: var(--ink); font-weight: 600; }
+.application-result dd { margin: 0; }
+
+.tank-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tank-toolbar output { font-size: 11px; color: var(--muted); }
+.tank-nozzle { left: calc(var(--tank-inlet, 49%) - 5px); }
+.tank-inlet-label { left: calc(var(--tank-inlet, 49%) + 15px); }
+.tank-bottom { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px 12px; }
+.tank-key { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; }
+.tank-key.dye-color { background: #509cc6; }
+.tank-key.current-color { background: #507b82; }
+.tank-key.tracer-color { background: #995216; }
+.tank-bridge { margin: 12px 0 17px; padding: 10px 14px; background: #f6fafc; color: #435766; }
+.tank-bridge ol { margin: 5px 0 0; padding-left: 20px; font-size: 12px; }
+.tank-bridge li + li { margin-top: 4px; }
+#tank-flow-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
