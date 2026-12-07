@@ -50,14 +50,18 @@ function timePlot(limit) {
 function drawMapErrors(start, s, u, t, budget) {
   const options = { T0: s, T1: t, nfe: 4096, method: 'heun', velocity: M.velocity };
   const reference = A.integrate([start], options).paths[0].at(-1);
-  const error = path => Math.max(1e-12, Math.hypot(...path.at(-1).map((x, j) => x - reference[j])));
+  const distance = (a, b) => Math.hypot(...a.map((x, j) => x - b[j]));
   const budgets = [8, 32, 128, 512];
   const rows = budgets.map(nfe => {
     const { direct, second } = E.compareMaps(start, s, u, t, nfe, M.velocity, A.integrate);
-    return [error(direct), error(second)];
+    const one = direct.at(-1);
+    const two = second.at(-1);
+    return [distance(one, reference), distance(two, reference), distance(one, two)];
   });
-  const maxPower = Math.ceil(Math.log10(Math.max(...rows.flat())));
-  const minPower = Math.min(maxPower - 2, Math.floor(Math.log10(Math.min(...rows.flat()))));
+  const log = distance => Math.log10(Math.max(1e-12, distance));
+  const powers = rows.flat().map(log);
+  const maxPower = Math.ceil(Math.max(...powers));
+  const minPower = Math.min(maxPower - 2, Math.floor(Math.min(...powers)));
   const project = ([i, power]) => [96 + i * 155, 174 - 132 * (power - minPower) / (maxPower - minPower)];
   const ticks = [];
   for (let n = minPower; n <= maxPower; n += Math.ceil((maxPower - minPower) / 4)) ticks.push(n);
@@ -66,9 +70,9 @@ function drawMapErrors(start, s, u, t, budget) {
   for (const [i, nfe] of budgets.entries()) {
     svg += label([i, minPower], project, String(nfe), nfe === budget ? blue : ink, -9, 22);
   }
-  for (const [j, color] of [[0, blue], [1, red]]) {
-    const points = rows.map((row, i) => [i, Math.log10(row[j])]);
-    svg += polyline(points, project, color, 2.3, j ? '4 4' : '');
+  for (const [j, color, dash] of [[0, blue, ''], [1, red, '4 4'], [2, '#8a640a', '1 4']]) {
+    const points = rows.map((row, i) => [i, log(row[j])]);
+    svg += polyline(points, project, color, 2.3, dash);
     svg += points.map((p, i) => dot(p, project, color, budgets[i] === budget ? 5 : 3)).join('');
   }
   byId('map-errors').innerHTML = svg + label([3, minPower], project, 'NFE', ink, 22, 22);
@@ -98,7 +102,7 @@ function drawMap() {
     + label(first3.at(-1), project, 'u') + dot(direct3.at(-1), project, blue, 4)
     + dot(second3.at(-1), project, red, 2.5) + label(second3.at(-1), project, 't');
   const gap = Math.hypot(...direct.at(-1).map((q, i) => q - second.at(-1)[i]));
-  byId('map-result').textContent = `#${byId('particle').value} · ${say('endpoint gap', '끝점 차이')} = ${gap.toExponential(2)} · NFE ${budget} = ${firstBudget} + ${budget - firstBudget} · ${drawMapErrors(start, s, u, t, budget)}`;
+  byId('map-result').textContent = `#${byId('particle').value} · ${say('composition residual', '합성 잔차')} = ${gap.toExponential(2)} · NFE ${budget} = ${firstBudget} + ${budget - firstBudget} · ${drawMapErrors(start, s, u, t, budget)}`;
 }
 
 function emphasizeSection(control, keys) {
@@ -158,11 +162,11 @@ const demos = [
   ['geometry-section', ['probe-x', 'probe-y', 'geo-time'],
     p => ({ 'geo-time': .22 + .57 * p, 'probe-x': -.8 + 1.6 * p, 'probe-y': .55 * Math.sin(Math.PI * p) })],
   ['approximation', ['bias', 'window', 'steps', 'reset', 'error-time'],
-    p => ({ bias: p < .5 ? .45 : 0, steps: p < .5 ? 512 : 32, 'error-time': .12 + .78 * p })],
+    p => ({ bias: p < .5 ? .45 : 0, 'error-time': .12 + .78 * p })],
   ['cost-section', ['nfe-budget', 'solver-time'],
-    p => ({ 'nfe-budget': p < .33 ? 8 : p < .66 ? 32 : 128, 'solver-time': .4 + .55 * p })],
+    p => ({ 'solver-time': .4 + .55 * p })],
   ['map-section', ['map-shift'], p => ({ 'map-shift': p < .25 ? 0 : Math.round(125 * p) })],
-  ['flow-map', ['split', 'budget'], p => ({ split: .15 + .69 * p, budget: p < .45 ? 8 : 128 })]
+  ['flow-map', ['split', 'budget'], p => ({ split: .15 + .69 * p })]
 ];
 
 function setControl(id, value) {
@@ -182,6 +186,12 @@ function stopDemo() {
   playingDemo.button.setAttribute('aria-pressed', 'false');
   playingDemo = null;
 }
+
+const primaryControls = {
+  approximation: 'steps',
+  'cost-section': 'nfe-budget',
+  'flow-map': 'budget'
+};
 
 for (const [id, controls, sampleAt] of demos) {
   const section = byId(id);
@@ -205,7 +215,11 @@ for (const [id, controls, sampleAt] of demos) {
   bar.append(button);
   first.before(bar);
   section.append(settings);
-  for (const node of nodes) group.append(node);
+  const primary = byId(primaryControls[id]);
+  for (const node of nodes) {
+    if (primary && node.contains(primary)) bar.append(node);
+    else group.append(node);
+  }
   for (const empty of section.querySelectorAll('.controls:empty')) empty.remove();
 
   settings.addEventListener('toggle', () => {

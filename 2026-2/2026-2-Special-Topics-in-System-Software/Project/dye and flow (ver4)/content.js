@@ -11,17 +11,23 @@
     ['approximation', 'Effects of score bias and step size', 'score 편향과 적분 스텝 크기의 영향'],
     ['cost-section', 'Euler and Heun at equal evaluation counts', '같은 평가 횟수에서의 Euler·Heun 비교'],
     ['map-section', 'Reassigning the same endpoints to different inputs', '같은 도착점을 서로 다른 출발점에 배정'],
-    ['flow-map', 'ODE endpoints with and without a time split', 'ODE 적분을 한 구간과 두 구간으로 나눈 끝점 비교'],
+    ['flow-map', 'Flow map consistency across time intervals', '흐름 사상의 구간 합성과 수치 오차'],
     ['dye', 'Concentration and tracer paths of a rotating dye drop', '회전하는 물감의 농도와 추적 입자 경로']
   ];
   const link = ([id, en, kr]) => `<a href="#${id}">${say(en, kr)}</a>`;
   byId('contents').setAttribute('aria-label', say('Contents', '목차'));
-  byId('contents').innerHTML = [0, 1, 2, 5, 6, 7].map(i => link(sections[i])).join('');
+  const mainSections = [0, 1, 2, 5, 6, 7];
+  const extension = say('Extension', '확장');
+  const sectionLabel = i => i === 5 ? extension : `${i + 1}.`;
+  byId('contents').innerHTML = mainSections.map((index, i) => {
+    const [id, en, kr] = sections[index];
+    return `<a href="#${id}"><span class="index-number">${sectionLabel(i)}</span><span>${say(en, kr)}</span></a>`;
+  }).join('');
   const overview = [
     [0, 'Compare a time slice of the particle clouds with the path of one initial particle.', '같은 시각의 점구름을 비교하고, 같은 출발점에서 나온 입자 하나를 따라간다.'],
     [2, 'Average possible velocities at each location.', '같은 위치를 지나는 속도를 평균한다.'],
     [5, 'Track which endpoint belongs to each input.', '출발점마다 어느 끝점에 닿는지 따로 본다.'],
-    [6, 'Compose the motion over two time intervals.', '시간 구간을 나눠 각 구간의 이동을 합성한다.'],
+    [6, 'Check whether a finite-time map agrees with the composition of two shorter maps.', '한 구간의 흐름 사상과 두 구간의 합성이 같은 도착점을 주는지 확인한다.'],
     [7, 'Compare dye concentration and tracer endpoints with and without rotation.', '회전을 더했을 때 물감 농도와 추적점의 도착 위치를 비교한다.']
   ];
   document.querySelector('.roadmap').innerHTML = overview
@@ -34,8 +40,8 @@
 
   copy('title', 'Different Particle Paths for the Same Distribution in Diffusion Models', '확산 모델에서 같은 분포를 만드는 서로 다른 입자 경로');
   copy('intro',
-    'The same initial particles follow a reverse SDE and a probability flow ODE. Compare where the particles cluster, how one particle moves, and where it arrives.',
-    '같은 초기 입자들을 역 SDE와 확률 흐름 ODE로 움직인다. 매 시각 입자가 모이는 위치를 비교한 뒤, 입자 하나가 지나간 경로와 도착점을 살펴본다.');
+    'A reverse SDE and its probability flow ODE share time marginals under the exact score. We compare sample paths, construct a velocity field by conditional averaging, and examine the extra constraints imposed by an input-to-endpoint map.',
+    '정확한 score를 쓰면 역시간 SDE와 이에 대응하는 확률 흐름 ODE의 시각별 주변분포는 일치한다. 두 과정의 개별 궤적을 비교하고, 조건부 평균으로 속도장을 구성한 뒤, 입력과 도착점 사이의 대응에 어떤 조건이 더 필요한지 살펴본다.');
   for (const [id, en, kr] of sections.slice(0, 6)) {
     byId(id).querySelector('h2').textContent = say(en, kr);
   }
@@ -70,27 +76,30 @@
   byId('extensions').innerHTML = `
   <section id="flow-map">
     ${heading(6, say(
-      'A velocity field specifies the derivative at the current position. A flow map specifies the position reached after a finite interval.',
-      '속도장은 현재 위치에서의 미분값을 준다. 흐름 사상은 유한한 시간 구간을 지난 뒤 도달할 위치를 준다.'))}
+      'The ODE defines a map over every time interval. Composing two adjacent maps must recover the map over the full interval. We test how the numerical approximation departs from this identity.',
+      'ODE는 각 시간 구간의 흐름 사상을 정한다. 인접한 두 구간의 사상을 합성하면 전체 구간의 사상과 같아야 한다. 수치 적분에서는 이 등식이 얼마나 어긋나는지 확인한다.'))}
     <div class="equations">
       ${equation('integral','<msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mi>x</mi><mo>+</mo><msubsup><mo>∫</mo><mi>s</mi><mi>t</mi></msubsup><msub><mi>v</mi><mi>r</mi></msub><mo>(</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>r</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>𝑑</mo><mi>r</mi>')}
       ${equation('join','<msub><mi>Φ</mi><mrow><mi>u</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>u</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>)</mo><mo>=</mo><msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo>')}
     </div>
     <div class="controls">${range('split',say('Intermediate time u','중간 시각 u'),.08,.92,.01,.46)}
-      <label for="budget">${say('Field evaluations (NFE)','속도장 평가 횟수 (NFE)')}
-      <select id="budget"><option>8</option><option selected>32</option><option>128</option><option>512</option></select></label>
+      <label for="budget">${say('Heun steps (field evaluations)','Heun 스텝 수 (평가 횟수)')}
+      <select id="budget">${[8, 32, 128, 512].map(n => `<option value="${n}"${n === 32 ? ' selected' : ''}>${n / 2} (${n})</option>`).join('')}</select></label>
     </div>
     ${figure('map-plot',say('Direct and split trajectories · height is time','한 구간과 두 구간의 궤적 · 높이는 시간'),'0 0 700 385')}
     <p class="caption map-legend"><span class="blue">${say('Direct · s → t','한 구간 · s → t')}</span> &nbsp; <span class="red">${say('Split · s → u → t (dashed)','두 구간 · s → u → t (점선)')}</span></p>
     <p class="readout" id="map-result" data-term="evaluations"></p>
-    <div class="plot-guide">
-      <strong>${say('What changes when you move the middle point?', '중간 시각을 움직이면')}</strong>
-      <p>${say('The dashed plane moves to u and divides the red path into two integrations. The blue path still integrates the full interval on one grid. A change in the tiny endpoint gap measures the effect of changing grids.', '점선 평면이 u로 옮겨가며 빨간 경로의 적분을 두 구간으로 나눈다. 파란 경로는 기존 격자에서 끝까지 적분한다. 두 끝점 사이의 작은 차이는 격자가 달라지면서 생긴다.')}</p>
-    </div>
-    ${figure('map-errors',say('Endpoint error against a refined reference','정밀 기준과의 끝점 오차'),'0 0 650 225')}
+    ${figure('map-errors',say('Composition residual and endpoint errors','합성 잔차와 끝점 오차'),'0 0 650 225')}
+    <p class="caption map-error-legend"><span class="blue">${say('Direct → reference', '한 구간 → 기준점')}</span>
+      <span class="red">${say('Split → reference', '두 구간 → 기준점')}</span>
+      <span class="residual">${say('Direct ↔ split', '한 구간 ↔ 두 구간')}</span></p>
+    <p class="map-purpose"><strong>${say('Composition residual', '합성 잔차')}</strong>
+      <math><mi>r</mi><mo>(</mo><mi>u</mi><mo>,</mo><mi>B</mi><mo>)</mo><mo>=</mo><mo>‖</mo><msub><mi>y</mi><mtext>${say('direct','한 구간')}</mtext></msub><mo>−</mo><msub><mi>y</mi><mtext>${say('split','두 구간')}</mtext></msub><mo>‖</mo><mo>.</mo></math>
+      ${say('B counts field evaluations and is shared by both routes.', 'B는 두 적분에 공통으로 주는 속도장 평가 횟수다.')}</p>
+    <p class="map-purpose">${say('This identity is also a consistency condition for a learned finite-time predictor. A map evaluated once over the full interval and its two-step composition should agree. In this experiment both routes are Heun integrations, so their gap measures discretization effects.', '이 합성 관계는 유한 시간의 이동을 직접 예측하는 모델에도 필요한 일관성 조건이다. 한 번의 예측으로 전체 구간을 이동한 결과와 두 번에 나누어 예측한 결과가 같아야 한다. 이 실험에서는 두 경로를 모두 Heun으로 적분하므로 끝점의 차이는 이산화에서 생긴다.')}</p>
   </section>
   <section id="dye">
-    <div class="section-heading"><span class="number">6.</span><div><h2>${say(sections[7][1], sections[7][2])}</h2>
+    <div class="section-heading"><span class="number">${extension}</span><div><h2>${say(sections[7][1], sections[7][2])}</h2>
       <p>${say('The same dye drop ties together the four comparisons above. One replay advances through shared concentration, average velocity, two tracer endpoints, and the two halves of the rotating path.', '앞에서 비교한 내용을 물감 한 방울에 적용한다. 재생하면 같은 농도, 두 회전의 평균 속도, 추적점의 서로 다른 도착 위치, 회전 경로의 두 구간을 순서대로 보여준다.')}</p></div></div>
     <p class="worked-setup"><strong>${say('Example parameters', '계산 설정')}</strong>
       <math><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo><mo>=</mo><mn>1</mn><mo>+</mo><mi>t</mi><mo>,</mo><mspace width=".5em"></mspace><mi>D</mi><mo>=</mo><mn>½</mn><mo>,</mo><mspace width=".5em"></mspace><mi>x</mi><mo>=</mo><mo>(</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo>)</mo><mo>,</mo><mspace width=".5em"></mspace><mi>ω</mi><mo>=</mo><mi>π</mi><mo>/</mo><mn>2</mn></math>
@@ -143,14 +152,14 @@
 
   const notes = [
     ['exposure',
-      'The cloud estimates a time marginal. Each colored point marks the same initial sample in the two paths.',
-      '점구름은 시각별 주변분포의 표본이다. 강조된 두 점은 같은 초기 표본에서 출발한다.'],
+      'Each cloud approximates a one-time marginal. The two marked particles share an initial position, so their separation reveals a difference in path dynamics.',
+      '각 점구름은 해당 시각의 주변분포를 근사한다. 강조된 두 입자는 같은 위치에서 출발하므로 두 입자 사이의 간격은 경로의 움직임이 다르다는 것을 보여준다.'],
     ['space-section',
       'The vertical coordinate is time. A horizontal slice samples the two clouds at the same solver time.',
       '세로축은 시간이다. 수평 단면은 같은 시각의 두 점구름을 보여준다.'],
     ['geometry-section',
-      'Faint arrows show candidate velocities. Watch how their posterior weights change with position and time.',
-      '옅은 화살표는 가능한 속도다. 위치나 시각을 움직이면 각 화살표의 사후 가중치가 달라진다.'],
+      'Different endpoint pairs can pass through the same state x at time t. The marginal velocity is their conditional mean given Xₜ = x.',
+      '서로 다른 시작점·끝점 쌍이 시각 t에 같은 위치 x를 지날 수 있다. 주변 속도장은 Xₜ = x가 주어졌을 때 가능한 속도의 조건부 평균이다.'],
     ['approximation',
       'Bias changes the field. The step size changes the accuracy of the integration.',
       '편향은 속도장을 바꾸고, 스텝 크기는 그 장을 적분하는 정확도를 바꾼다.'],
@@ -188,7 +197,7 @@
     ],
     'geometry-section': [
       ['Read the arrows from left to right', '두 그림의 화살표 연결'],
-      ['The left plot fixes a location. The right plot shows velocities possible at that location. Their weighted mean and the score-based expression give the same arrow.', '왼쪽 그림에서 위치를 고정한다. 오른쪽은 그 위치를 지날 수 있는 속도들이다. 가중 평균과 score 식이 계산한 화살표는 서로 겹친다.']
+      ['The right plot uses weighted representative directions for the conditional velocity. Its mean agrees with the score-based identity for this Gaussian interpolation.', '오른쪽 그림의 후보는 조건부 속도를 대표하는 가중 화살표다. 그 평균은 이 가우시안 보간에서 score 관계식으로 구한 속도와 일치한다.']
     ],
     approximation: [
       ['Compare field bias and step size separately', '편향과 격자의 역할 구분'],
@@ -200,11 +209,11 @@
     ],
     'map-section': [
       ['Follow one assignment', '입력 하나의 대응 추적'],
-      ['The two empirical measures agree because each endpoint appears once on either side. RMSE pairs endpoints by input index, so it detects the reassignment.', '양쪽에서 각 끝점이 한 번씩 등장해 경험적 측도는 같다. RMSE는 같은 입력 번호끼리 끝점을 비교하므로 재배정을 감지한다.']
+      ['Permuting endpoint labels preserves the empirical output measure. Paired RMSE depends on the input labels and therefore detects changes in the map even when the output measure stays fixed.', '끝점을 순열로 재배정해도 경험적 출력분포는 보존된다. 입력별 끝점 RMSE는 같은 입력의 두 결과를 비교하므로 출력분포가 같아도 달라진 대응을 감지한다.']
     ],
     'flow-map': [
       ['Read the intermediate point u', '중간점 u 읽기'],
-      ['The inner map ends at u. That position becomes the input to the outer map. The readout measures the endpoint gap between the two numerical integrations.', '안쪽 사상의 결과인 u의 위치가 바깥 사상의 입력이 된다. 그림 아래 수치는 두 수치 적분에서 생긴 끝점 차이다.']
+      ['Uniqueness of the ODE solution gives the composition identity. The inner map ends at u. Its output is the initial state for the second interval. Moving u changes the numerical grids, so the two approximations can disagree at t.', 'ODE 해의 유일성에서 합성 등식이 따른다. 첫 사상이 u에서 구한 위치를 둘째 구간의 초기값으로 넣는다. u를 바꾸면 수치 격자가 달라져 t에서 두 근사가 어긋날 수 있다.']
     ]
   };
 
@@ -229,7 +238,7 @@
     for (const node of children) {
       if (node === heading) continue;
       if (supplemental[id] && node.matches(supplemental[id])) plots.push(node);
-      else if (node.matches('.equation, .equations, .map-legend')) side.append(node);
+      else if (node.matches('.equation, .equations, .map-legend, .map-purpose')) side.append(node);
       else if (node.matches('.caption, .note, .reading-guide, .math-reading, .concept-introduction, .text-pair')) more.push(node);
       else visuals.append(node);
     }
@@ -266,6 +275,14 @@
       const label = document.createElement('h3');
       label.textContent = say('Derivation and model assumptions', '수식 해설과 모형 조건');
       derivation.append(label, ...more);
+      if (id === 'geometry-section') {
+        const proof = document.createElement('p');
+        proof.className = 'math-reading';
+        proof.textContent = say(
+          'For a smooth compactly supported test function f, differentiate E[f(Xₜ)] along the conditional paths. Conditioning on Xₜ gives dE[f(Xₜ)]/dt = E[∇f(Xₜ) · vₜ(Xₜ)], the weak form of the continuity equation. This is how a collection of conditional velocities determines the marginal field in the experiment.',
+          '매끄럽고 지지집합이 콤팩트한 시험함수 f에 대해 조건부 경로를 따라 E[f(Xₜ)]를 미분한다. Xₜ로 조건화하면 dE[f(Xₜ)]/dt = E[∇f(Xₜ) · vₜ(Xₜ)]가 된다. 이는 연속 방정식의 약형이며, 조건부 속도들의 평균이 주변분포의 변화를 기술하는 이유다.');
+        label.after(proof);
+      }
       section.append(derivation);
     }
   }
@@ -274,7 +291,7 @@
     'density-surface': ['At the chosen time, peaks mark regions of high analytic probability density. Height here measures density.', '봉우리일수록 선택한 시각의 해석적 확률 밀도가 높다. 이 그림에서 높이는 밀도다.'],
     velocity: ['Darker candidate arrows carry more posterior weight. The average arrow coincides with the velocity obtained from the score.', '진한 후보 화살표일수록 사후 가중치가 크다. 평균 화살표는 score로 구한 속도와 겹친다.'],
     errors: ['The curves measure the gap from the analytic distribution after projecting each cloud onto the horizontal axis.', '두 점구름을 가로축에 투영한 뒤, 해석적 분포와 얼마나 어긋나는지 시간에 따라 보여준다.'],
-    'map-errors': ['At each evaluation count, a lower point means less error against the refined endpoint. The vertical axis is logarithmic.', '같은 평가 횟수에서 점이 낮을수록 정밀 기준 끝점에 가깝다. 세로축은 로그 눈금이다.']
+    'map-errors': ['The gold curve measures the gap between the two numerical endpoints. The blue and red curves measure their separate errors against a 4,096-evaluation reference. The vertical axis is logarithmic.', '황토색 선은 두 수치 끝점 사이의 거리다. 파랑과 빨강은 속도장을 4,096번 평가해 얻은 기준점과 각 끝점 사이의 거리다. 세로축은 로그 눈금이다.']
   };
   for (const [id, note] of Object.entries(graphNotes)) {
     const graph = byId(id);
@@ -288,8 +305,8 @@
   approximation.before(appendix);
   appendix.append(approximation, cost);
   document.querySelector('.model-explanation')?.remove();
-  [0, 1, 2, 5, 6, 7].forEach((index, i) => {
-    byId(sections[index][0]).querySelector('.section-heading .number').textContent = `${i + 1}.`;
+  mainSections.forEach((index, i) => {
+    byId(sections[index][0]).querySelector('.section-heading .number').textContent = sectionLabel(i);
   });
   approximation.querySelector('.section-heading .number').textContent = 'A.';
   cost.querySelector('.section-heading .number').textContent = 'B.';
