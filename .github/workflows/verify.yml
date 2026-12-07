@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        version: ['diffusion flow (ver1)', 'sampling errors (ver2)', 'light traces (ver3)']
+        version: ['diffusion flow (ver1)', 'sampling errors (ver2)', 'light traces (ver3)', 'dye and flow (ver4)']
     defaults:
       run:
         working-directory: 2026-2/2026-2-Special-Topics-in-System-Software/Project/${{ matrix.version }}
@@ -50,6 +50,7 @@ jobs:
           from pathlib import Path
           from hashlib import sha256
           import re
+          from urllib.parse import quote, unquote
           project = Path('_site/2026-2/2026-2-Special-Topics-in-System-Software/Project')
           for folder in project.iterdir():
               if not folder.is_dir():
@@ -61,11 +62,10 @@ jobs:
                   app.write_text(app.read_text().replace("new Worker('../worker.js')", "new Worker('../worker.js?v=" + digest(worker) + "')"))
               for page in folder.rglob('*.html'):
                   def version(match):
-                      path = page.parent / match.group(2)
+                      path = page.parent / unquote(match.group(2))
                       return match.group(1) + match.group(2) + '?v=' + digest(path) + match.group(3) if path.is_file() else match.group(0)
                   page.write_text(re.sub(r'(\b(?:src|href)=")([^"?]+\.(?:js|css))(")', version, page.read_text()))
           # Keep previously shared Pages links working after the semester move.
-          from urllib.parse import quote
           import json
           old_project = Path('_site/2026-2-Special-Topics-in-System-Software/Project')
           for folder in project.iterdir():
@@ -85,6 +85,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
-      - name: Deploy all three versions
+      - name: Deploy project versions
         id: deployment
         uses: actions/deploy-pages@v5

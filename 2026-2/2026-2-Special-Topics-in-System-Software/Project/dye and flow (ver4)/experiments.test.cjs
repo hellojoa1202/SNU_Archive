@@ -1,0 +1,36 @@
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { dyeDensity, dyeMap, compareMaps } = require('./experiments');
+const { integrate } = require('../light traces (ver3)/advanced');
+
+const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
+
+test('dye pushforward is unchanged by rotation and maps compose', () => {
+  const x = [.6, -.2];
+  const s = .1;
+  const u = .34;
+  const t = .8;
+  const omega = 4;
+  const radial = dyeMap(x, s, t, 0);
+  const rotated = dyeMap(x, s, t, omega);
+  assert.ok(distance(radial, rotated) > .5);
+  assert.ok(Math.abs(dyeDensity(radial, t) - dyeDensity(rotated, t)) < 1e-14);
+  const jacobian = (Math.hypot(...radial) / Math.hypot(...x)) ** 2;
+  assert.ok(Math.abs(dyeDensity(x, s) - dyeDensity(rotated, t) * jacobian) < 1e-14);
+  assert.ok(distance(dyeMap(dyeMap(x, s, u, omega), u, t, omega), rotated) < 1e-14);
+});
+
+test('direct and split integrations spend equal budgets and hand off the midpoint', () => {
+  for (const u of [.08, .46, .92]) {
+    let evaluations = 0;
+    const velocity = ([x, y]) => [-y, x];
+    const count = (...args) => { evaluations++; return velocity(...args); };
+    const { direct, first, second, firstBudget } =
+      compareMaps([1, 0], .05, u, .95, 32, count, integrate);
+    assert.equal(evaluations, 64);
+    assert.equal(2 * (direct.length - 1), 32);
+    assert.equal(2 * (first.length - 1), firstBudget);
+    assert.equal(2 * (second.length - 1), 32 - firstBudget);
+    assert.deepEqual(second[0], first.at(-1));
+  }
+});
