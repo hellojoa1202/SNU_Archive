@@ -111,8 +111,12 @@
       </div>
       <div class="synthesis-status"><strong id="synthesis-stage" aria-live="polite"></strong>
         <progress id="synthesis-progress" max="4" value="0" aria-label="${say('Playback progress across four stages','네 장면의 재생 진행률')}"></progress></div>
+      <label id="synthesis-midpoint-control" class="synthesis-adjustment" for="synthesis-midpoint" hidden>
+        ${say('Split time u', '합성 경계 시각 u')}
+        <input type="range" id="synthesis-midpoint" min=".15" max=".85" step=".01" value=".5">
+      </label>
       <div class="figure-layout synthesis-layout">
-        <div class="figure-visuals">${figure('synthesis-graph',say('Dye concentration and transport trajectories','물감 농도와 수송 궤적'),'0 0 640 360')}
+        <div class="figure-visuals">${figure('synthesis-graph',say('Dye concentration and transport trajectories','물감 농도와 수송 궤적'),'0 0 720 380')}
         <p class="graph-note" id="synthesis-graph-description"></p><p class="readout" id="synthesis-readout"></p></div>
         <div class="figure-notes" id="synthesis-explanation"></div>
       </div>
@@ -140,10 +144,10 @@
         </dd>
       </div>
       <div>
-        <dt>${say('Flow map · compose the two half intervals', '흐름 사상 · 구간을 절반씩 나눠 합성')}</dt>
+        <dt>${say('Flow map · compose two time intervals', '흐름 사상 · 두 시간 구간의 합성')}</dt>
         <dd>
           ${equation('dye-composition','<msub><mi>Φ</mi><mrow><mi>s</mi><mo>→</mo><mi>t</mi></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><msqrt><mfrac><mrow><mi>q</mi><mo>(</mo><mi>t</mi><mo>)</mo></mrow><mrow><mi>q</mi><mo>(</mo><mi>s</mi><mo>)</mo></mrow></mfrac></msqrt><msub><mi>R</mi><mrow><mi>ω</mi><mo>(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo>)</mo></mrow></msub><mi>x</mi>')}
-          <p>${say('Split at u = ½. The radial factors multiply to √2 and the angles add as π/4 + π/4 = π/2. The endpoint is still (0, √2).', 'u = ½에서 나누면 반지름의 배율은 곱해서 √2, 회전각은 더해서 π/4 + π/4 = π/2다. 끝점은 그대로 (0, √2)다.')}</p>
+          <p>${say('Move u. The factors √q(u) and √[2/q(u)] multiply to √2, while the rotation angles sum to π/2. The same tracer reaches (0, √2) for every split.', 'u를 움직여 보자. 두 구간의 반지름 배율 √q(u)와 √[2/q(u)]를 곱하면 √2이고, 회전각의 합은 π/2다. 어디에서 나눠도 추적 입자의 끝점은 (0, √2)다.')}</p>
         </dd>
       </div>
     </dl>

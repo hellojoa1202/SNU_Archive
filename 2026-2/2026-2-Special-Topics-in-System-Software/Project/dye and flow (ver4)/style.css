@@ -114,3 +114,16 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 .map-error-legend { display: flex; flex-wrap: wrap; gap: 4px 13px; }
 .map-error-legend .residual { color: #80600f; }
 .map-purpose { margin: 8px 0 12px; font-size: 12px; color: #495866; }
+
+.synthesis-layout {
+  grid-template-columns: minmax(0, 1.85fr) minmax(225px, 1fr);
+}
+.synthesis-layout article { min-width: 0; }
+#synthesis-graph { border-bottom: 1px solid var(--line); }
+.dye-panel-title { fill: var(--ink); font-size: 15px; font-weight: 600; }
+.synthesis-adjustment { display: flex; align-items: center; gap: 12px; max-width: 330px; margin: 0 0 14px; }
+.synthesis-adjustment[hidden] { display: none; }
+.synthesis-adjustment input { flex: 1; }
+@media (max-width: 900px) {
+  .synthesis-layout { grid-template-columns: minmax(0, 1fr); }
+}

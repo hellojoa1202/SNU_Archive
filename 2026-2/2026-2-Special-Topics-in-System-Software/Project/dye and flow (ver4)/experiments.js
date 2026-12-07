@@ -6,9 +6,9 @@
   const initialVariance = 0.14;
   const variance = t => initialVariance + 2 * diffusivity * t;
 
-  function dyeDensity([x, y], t) {
-    const q = variance(t);
-    return Math.exp(-(x * x + y * y) / (2 * q)) / (2 * Math.PI * q);
+  function dyeDensity([x, y], t, q = variance) {
+    const spread = q(t);
+    return Math.exp(-(x * x + y * y) / (2 * spread)) / (2 * Math.PI * spread);
   }
 
   function dyeMap([x, y], s, t, omega, q = variance) {
