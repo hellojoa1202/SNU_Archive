@@ -34,27 +34,6 @@ function label(point, project, text, color = ink, dx = 8, dy = -8) {
   return `<text x="${num(x + dx)}" y="${num(y + dy)}" fill="${color}">${text}</text>`;
 }
 
-function arrow(from, to, project, color, width = 2, dash = '') {
-  const start = project(from);
-  const end = project(to);
-  const d = Math.hypot(end[0] - start[0], end[1] - start[1]);
-  if (d < 3) return dot(to, project, color);
-  const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
-  const head = [-0.45, 0.45].map(a => [
-    end[0] - 7 * Math.cos(angle + a), end[1] - 7 * Math.sin(angle + a)
-  ]);
-  return polyline([from, to], project, color, width, dash)
-    + polyline([head[0], end, head[1]], p => p, color, width);
-}
-
-function plane(limit) {
-  const project = ([x, y]) => [210 + 132 * x / limit, 155 - 132 * y / limit];
-  const axes = polyline([[-limit, 0], [limit, 0]], project, '#bccbd2', 1)
-    + polyline([[0, -limit], [0, limit]], project, '#bccbd2', 1)
-    + label([limit, 0], project, 'x') + label([0, limit], project, 'y');
-  return { project, axes };
-}
-
 function timePlot(limit) {
   const height = limit * 2;
   const project = G.camera({ bound: limit, height, width: 700, pixels: 385, yaw: Number(byId('camera-yaw').value) });
@@ -93,50 +72,6 @@ function drawMap() {
   byId('map-result').textContent = `#${byId('particle').value} · ${say('endpoint gap', '끝점 차이')} = ${gap.toExponential(2)} · NFE ${budget} = ${firstBudget} + ${budget - firstBudget}`;
 }
 
-function drawDye() {
-  const t = values['dye-time'];
-  const omega = values.omega;
-  const start = [.62, .14];
-  const dyeLimit = 2.8;
-  const { axes, project } = plane(dyeLimit);
-  const peak = E.dyeDensity([0, 0], 0);
-  const samples = (angle, end) => Array.from({ length: 81 }, (_, i) => {
-    const time = end * i / 80;
-    return [...E.dyeMap(start, 0, time, angle), time];
-  });
-  for (const [id, angle, color] of [['radial', 0, blue], ['swirl', omega, red]]) {
-    const radius = 132;
-    const stops = Array.from({ length: 21 }, (_, i) => {
-      const q = i / 20;
-      const alpha = Math.min(1, E.dyeDensity([dyeLimit * q, 0], t) / peak);
-      return `<stop offset="${q}" stop-color="#27869f" stop-opacity="${fmt(alpha, 4)}"/>`;
-    }).join('');
-    const trail = samples(angle, t);
-    const [x, y] = trail.at(-1);
-    const levelRadius = radius * Math.hypot(x, y) / dyeLimit;
-    const tangent = angle === 0 ? '' : arrow([x, y], [x - .10 * angle * y, y + .10 * angle * x], project, red);
-    byId(id).innerHTML = `<defs><radialGradient id="gradient-${id}">${stops}</radialGradient></defs>
-      <circle cx="210" cy="155" r="${radius}" fill="url(#gradient-${id})"/>` + axes
-      + `<circle cx="210" cy="155" r="${num(levelRadius)}" fill="none" stroke="#658291" stroke-dasharray="3 4"/>`
-      + polyline(trail, project, color, 2.5) + dot(start, project, ink, 3.5)
-      + tangent + dot(trail.at(-1), project, color, 5);
-  }
-  const scene = timePlot(dyeLimit);
-  const heightProject = ([x, y, time]) => scene.project([x, y, time * scene.height]);
-  byId('dye-traces').innerHTML = scene.axes
-    + polyline(scene.planeAt(t * scene.height), scene.project, '#9eb1be', 1, '4 4')
-    + [[0, blue], [omega, red]].map(([angle, color]) => {
-      const trail = samples(angle, 1);
-      return polyline(trail, heightProject, color, 2.5)
-        + dot([...E.dyeMap(start, 0, t, angle), t], heightProject, color, 5);
-    }).join('');
-  const first = E.dyeMap(start, 0, t, 0);
-  const second = E.dyeMap(start, 0, t, omega);
-  const gap = Math.hypot(...first.map((q, i) => q - second[i]));
-  byId('dye-result').textContent = `${say('Concentration difference', '농도 차이')} = 0 · ${say('tracer separation', '추적점 사이 거리')} = ${fmt(gap)}`;
-}
-
-
 function emphasizeSection(control, keys) {
   const section = control.closest('section');
   section.querySelectorAll('[data-term]').forEach(node => {
@@ -146,9 +81,7 @@ function emphasizeSection(control, keys) {
 
 for (const [id, draw, terms] of [
   ['split', drawMap, ['join']],
-  ['budget', drawMap, ['integral', 'evaluations']],
-  ['dye-time', drawDye, ['variance', 'density']],
-  ['omega', drawDye, ['rotation', 'flux', 'angle']]
+  ['budget', drawMap, ['integral', 'evaluations']]
 ]) {
   const control = byId(id);
   const update = () => {
@@ -174,10 +107,11 @@ for (const id of ['particle', 'space-particle', 'sde', 'ode']) {
 new MutationObserver(() => {
   if (!byId('resample').disabled) drawMap();
 }).observe(byId('resample'), { attributes: true, attributeFilter: ['disabled'] });
+byId('space-time').addEventListener('input', e => emphasizeSection(e.currentTarget, ['slice-law']));
 byId('nfe-budget').addEventListener('change', e => emphasizeSection(e.currentTarget, ['budget-cost']));
-byId('map-shift').addEventListener('input', e => emphasizeSection(e.currentTarget, ['permutation']));
-byId('camera-yaw').addEventListener('input', () => { drawMap(); drawDye(); });
-byId('camera-reset').addEventListener('click', () => { drawMap(); drawDye(); });
+byId('map-shift').addEventListener('input', e => emphasizeSection(e.currentTarget, ['permutation', 'endpoint-error']));
+byId('camera-yaw').addEventListener('input', drawMap);
+byId('camera-reset').addEventListener('click', drawMap);
 new IntersectionObserver(([entry]) => {
   if (entry.isIntersecting) drawMap();
 }).observe(byId('flow-map'));
@@ -187,7 +121,6 @@ const ready = new MutationObserver(() => {
   ready.disconnect();
 });
 ready.observe(byId('top'), { attributes: true, attributeFilter: ['aria-busy'] });
-drawDye();
 
 const demos = [
   ['exposure', ['time', 'particle', 'play', 'resample'], p => ({ particle: 1, time: .05 + .9 * p })],
@@ -200,8 +133,7 @@ const demos = [
   ['cost-section', ['nfe-budget', 'solver-time'],
     p => ({ 'nfe-budget': p < .33 ? 8 : p < .66 ? 32 : 128, 'solver-time': .4 + .55 * p })],
   ['map-section', ['map-shift'], p => ({ 'map-shift': p < .25 ? 0 : Math.round(125 * p) })],
-  ['flow-map', ['split', 'budget'], p => ({ split: .15 + .69 * p, budget: p < .45 ? 8 : 128 })],
-  ['dye', ['dye-time', 'omega'], p => ({ 'dye-time': p, omega: 4 + 2 * p })]
+  ['flow-map', ['split', 'budget'], p => ({ split: .15 + .69 * p, budget: p < .45 ? 8 : 128 })]
 ];
 
 function setControl(id, value) {
@@ -264,8 +196,8 @@ for (const [id, controls, sampleAt] of demos) {
       const progress = Math.min(1, (now - start) / 7400);
       if (now - last >= 240 || progress === 1) {
         for (const [control, value] of Object.entries(sampleAt(progress))) setControl(control, value);
+        if (id === 'space-section') emphasizeSection(button, ['slice-law']);
         if (id === 'flow-map') emphasizeSection(button, ['join', 'integral', 'evaluations']);
-        if (id === 'dye') emphasizeSection(button, ['variance', 'density', 'rotation', 'flux', 'angle']);
         last = now;
       }
       if (progress < 1) playingDemo.frame = requestAnimationFrame(tick);

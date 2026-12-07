@@ -7,10 +7,7 @@
 .roadmap { flex-wrap: wrap; }
 .roadmap a { text-decoration: none; }
 .roadmap a:hover, #contents a:hover { text-decoration: underline; }
-.transition { border-left: 2px solid var(--line); padding-left: 12px; }
-.analysis-points { margin: 0 0 12px; padding-left: 23px; font-size: 13px; color: #495866; }
-.analysis-points li + li { margin-top: 6px; }
-#map-plot, #dye-traces, #radial, #swirl { display: block; width: 100%; max-height: 390px; font-size: 12px; }
+#map-plot { display: block; width: 100%; max-height: 390px; font-size: 12px; }
 .demo-bar { margin: 14px 0 10px; }
 .demo-settings { border-top: 1px solid var(--line); margin: 12px 0 16px; }
 .demo-settings summary { padding: 8px 0; font-size: 12px; color: var(--blue-ink); cursor: pointer; }
@@ -21,4 +18,40 @@
   #contents { position: static; display: flex; flex-wrap: wrap; border: 0; gap: 0 6px; }
   #contents a { padding: 4px 6px; }
   .project-layout .eyebrow { margin-top: 25px; }
+}
+
+.roadmap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.roadmap li { position: relative; line-height: 1.5; padding-right: 10px; }
+.roadmap li:not(:last-child)::after { content: "→"; position: absolute; top: 0; right: -10px; color: var(--blue-ink); }
+.roadmap a { font-weight: 640; }
+.roadmap small { display: block; margin-top: 5px; font-size: 11px; color: var(--muted); }
+.figure-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(255px, 1fr); gap: 22px; align-items: start; }
+.figure-visuals, .figure-notes { min-width: 0; }
+.figure-notes { border-left: 1px solid var(--line); padding: 0 0 0 16px; }
+.figure-notes .key-point { font-size: 13px; color: #495866; margin: 1px 0 10px; }
+.figure-notes .equations { display: block; margin: 0; }
+.figure-notes .equation { justify-content: flex-start; margin: 0; padding: 10px 0; border-top: 1px solid var(--line); }
+.figure-notes math { font-size: 16px; }
+.figure-visuals .paired { gap: 14px; }
+.figure-visuals .demo-bar { margin-top: 0; }
+.extra { margin: 14px 0 0; border-top: 1px solid var(--line); }
+.extra summary { padding: 8px 0; font-size: 12px; color: var(--blue-ink); cursor: pointer; }
+.extra > section { margin-top: 14px; padding-top: 19px; }
+.worked-setup { display: flex; gap: 6px 14px; align-items: baseline; flex-wrap: wrap; font-size: 13px; }
+.worked-setup math { font-size: 16px; }
+.worked { margin: 12px 0; }
+.worked > div { display: grid; grid-template-columns: minmax(155px, 1fr) minmax(0, 3fr); gap: 20px; padding: 12px 0; border-top: 1px solid var(--line); }
+.worked dt { font-size: 13px; font-weight: 625; color: var(--blue-ink); }
+.worked dd { margin: 0; min-width: 0; }
+.worked .equation { justify-content: flex-start; margin: 0; padding: 0 0 3px; }
+.worked dd p { font-size: 12px; color: #495866; }
+@media (max-width: 1000px) {
+  .figure-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .figure-notes { border-left: 0; border-top: 1px solid var(--line); padding: 10px 0 0; }
+}
+@media (max-width: 600px) {
+  .roadmap { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .roadmap li:not(:last-child)::after { content: "↓"; left: 0; right: auto; top: auto; bottom: -10px; }
+  .roadmap small { margin: 2px 0 4px 16px; }
+  .worked > div { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 }
