@@ -53,9 +53,13 @@ const meanCase = byId('mean-case');
 const meanEnd = byId('mean-end');
 const meanModel = MeanFlowWeights;
 const modelColor = '#74458b';
+const eulerColor = '#8a640a';
 let meanFlowKey;
 let meanRuns;
-const eulerColor = '#8a640a';
+
+function distance(a, b) {
+  return Math.hypot(...a.map((x, i) => x - b[i]));
+}
 
 function referenceRun(point, s, t) {
   return A.integrate([point], {
@@ -137,13 +141,13 @@ function drawMeanFlow() {
   byId('mean-flow-curve').innerHTML = frame + grid
     + '<text x="654" y="286" text-anchor="end" fill="#5b6b76">x₁</text><text x="19" y="28" fill="#5b6b76">x₂</text>'
     + polyline(samples, project, blue, 4)
-    + polyline([start, euler], project, '#8a640a', 2, '4 5')
+    + polyline([start, euler], project, eulerColor, 2, '4 5')
     + polyline([start, learned], project, modelColor, 2)
     + dot(start, project, ink, 4) + label(start, project, 'xₛ', ink, -22, -8)
-    + dot(euler, project, '#8a640a', 4) + dot(learned, project, modelColor, 5)
+    + dot(euler, project, eulerColor, 4) + dot(learned, project, modelColor, 5)
     + dot(reference, project, blue, 3.3)
     + label(reference, project, say('reference', '기준점'), blue, -42, -10)
-    + label(euler, project, 'Euler', '#8a640a', 8, 14)
+    + label(euler, project, 'Euler', eulerColor, 8, 14)
     + label(learned, project, say('learned', '모델 예측'), modelColor, 8, -9);
   endpointInset('mean-flow-inset', reference, [[euler, eulerColor], [learned, modelColor]]);
   drawMeanErrorHistory(rows, row, s);
@@ -166,9 +170,7 @@ meanCase.addEventListener('change', () => {
 meanEnd.addEventListener('input', drawMeanFlow);
 
 function drawMapErrors(start, s, u, t, budget) {
-  const options = { T0: s, T1: t, nfe: 4096, method: 'heun', velocity: M.velocity };
-  const reference = A.integrate([start], options).paths[0].at(-1);
-  const distance = (a, b) => Math.hypot(...a.map((x, j) => x - b[j]));
+  const reference = referenceRun(start, s, t).at(-1);
   const budgets = [8, 32, 128, 512];
   const rows = budgets.map(nfe => {
     const { direct, second } = E.compareMaps(start, s, u, t, nfe, M.velocity, A.integrate);
@@ -370,6 +372,7 @@ const synthesisTitles = [
   say('Equal dye concentration', '같은 물감 농도'), say('Average of opposite rotations', '반대 회전 속도의 평균'),
   say('Two tracer endpoints', '추적점의 두 도착 위치'), say('Flow map composition in 3D', '3D에서 보는 흐름 사상 합성')
 ];
+const stageCount = synthesisTitles.length;
 const synthesisNotes = [
   say('Compare the blue plumes as they spread. Both rings enclose the same mass. The numbered tracer can move to a different part of the ring when rotation is present.', '파란 물감이 퍼지는 모습을 비교해 보자. 두 점선 원은 같은 양의 물감을 감싼다. 회전을 더하면 번호가 붙은 추적점은 원의 다른 위치로 이동한다.'),
   say('The arrows show velocity relative to the plume center. The right panel adds a component tangent to the concentration contours.', '화살표는 물감 중심에 대한 상대속도다. 오른쪽에서는 등농도선에 접하는 회전 속도가 더해진다.'),
@@ -394,7 +397,6 @@ const tracers = [startPoint, [.2, .65], [-.73, .55], [-.84, -.35], [-.18, -.89],
 const midpointControl = byId('synthesis-midpoint');
 let currentStage = -1;
 let currentProgress = 0;
-let synthesisTime = 0;
 let synthesisFrame = 0;
 
 function circlePoints(radius, time = 0) {
@@ -537,7 +539,8 @@ function drawDyeVolume(progress, midpoint) {
 const tank = byId('dye-tank');
 const tankContext = tank.getContext('2d');
 const tankFrame = tankContext.createImageData(tank.width, tank.height);
-const tankDt = 1 / 78;
+const tankStepCount = 78;
+const tankDt = 1 / tankStepCount;
 const tankDx = 1 / 96;
 const dyeDiffusion = .0008 * tankDt / tankDx ** 2;
 const gridSize = tank.width * tank.height;
@@ -603,7 +606,7 @@ function setTankScenario(seed) {
   }
   tankVectors = `<path d="${arrows}" fill="none" stroke="#376470" stroke-opacity=".52" stroke-width=".62"/>`;
   tankTrace = [[inlet, .16]];
-  for (let step = 0; step < 78; step++) {
+  for (let step = 0; step < tankStepCount; step++) {
     const p = tankTrace.at(-1);
     const initial = tankVelocity(...p, vortices);
     const mid = p.map((value, j) => value + .5 * tankDt * initial[j]);
@@ -652,7 +655,7 @@ function advanceDye(grid) {
 function updateTankConclusion() {
   const noRotation = transport(1, 0);
   const rotated = transport(1, angularSpeed);
-  const gap = Math.hypot(...rotated.map((x, j) => x - noRotation[j]));
+  const gap = distance(rotated, noRotation);
   const point = x => '(' + x.map(v => fmt(v)).join(', ') + ')';
   byId('tank-result-endpoints').textContent = say(
     `Relative to the dye center at t = 1, the tracer reaches ${point(noRotation)} without rotation and ${point(rotated)} with rotation. The plumes have identical concentrations and the tracer endpoints are ${fmt(gap)} units apart.`,
@@ -660,12 +663,13 @@ function updateTankConclusion() {
 }
 
 function drawDyeTank(progress) {
-  const frame = Math.round(Math.max(0, Math.min(1, progress)) * 78);
+  const frame = Math.round(Math.max(0, Math.min(1, progress)) * tankStepCount);
   if (frame === lastTankFrame) return;
   lastTankFrame = frame;
-  byId('dye-tank-time').value = `t = ${fmt(frame / 78, 2)}`;
-  byId('tank-time-manual').value = fmt(frame / 78, 2);
-  byId('tank-time-manual-value').value = fmt(frame / 78, 2);
+  const time = fmt(frame / tankStepCount, 2);
+  byId('dye-tank-time').value = `t = ${time}`;
+  byId('tank-time-manual').value = time;
+  byId('tank-time-manual-value').value = time;
   while (tankStates.length <= frame) tankStates.push(advanceDye(tankStates.at(-1)));
   const concentration = tankStates[frame];
   const pixels = tankFrame.data;
@@ -731,13 +735,13 @@ function drawSynthesis(stage, progress, syncTank = true) {
   currentProgress = progress;
   byId('synthesis-local-time').value = fmt(progress, 2);
   byId('synthesis-local-time-value').value = fmt(progress, 2);
-  if (syncTank) drawDyeTank((stage + progress) / 4);
+  if (syncTank) drawDyeTank((stage + progress) / stageCount);
   byId('synthesis-progress').value = stage + progress;
   if (currentStage !== stage) {
     currentStage = stage;
     byId('synthesis-midpoint-control').hidden = stage !== 3;
     byId('synthesis-graph-description').textContent = synthesisNotes[stage];
-    byId('synthesis-stage').textContent = `${stage + 1} / 4 · ${synthesisTitles[stage]}`;
+    byId('synthesis-stage').textContent = `${stage + 1} / ${stageCount} · ${synthesisTitles[stage]}`;
     [...synthesisSteps.children].forEach((button, i) => {
       button.setAttribute('aria-pressed', String(i === stage));
     });
@@ -803,16 +807,15 @@ for (const [i, title] of synthesisTitles.entries()) {
 synthesisPlay.addEventListener('click', () => {
   if (synthesisFrame) return pauseSynthesis();
   stopTankReplay();
-  synthesisTime = 0;
   drawSynthesis(0, 0);
   synthesisPlay.textContent = say('Pause synthesis', '재생 멈춤');
   synthesisPlay.setAttribute('aria-pressed', 'true');
   const start = performance.now();
   function frame(now) {
-    synthesisTime = Math.max(0, Math.min(4 * stageDuration, now - start));
-    const stage = Math.min(3, Math.floor(synthesisTime / stageDuration));
-    drawSynthesis(stage, Math.min(1, (synthesisTime / stageDuration - stage) / .78));
-    if (synthesisTime < 4 * stageDuration) synthesisFrame = requestAnimationFrame(frame);
+    const elapsedStages = Math.max(0, Math.min(stageCount, (now - start) / stageDuration));
+    const stage = Math.min(stageCount - 1, Math.floor(elapsedStages));
+    drawSynthesis(stage, Math.min(1, (elapsedStages - stage) / .78));
+    if (elapsedStages < stageCount) synthesisFrame = requestAnimationFrame(frame);
     else pauseSynthesis();
   }
   synthesisFrame = requestAnimationFrame(frame);
@@ -1029,10 +1032,6 @@ const splitColor = '#586a75';
 const gapColor = '#8a640a';
 let composition;
 
-function distance(a, b) {
-  return Math.hypot(...a.map((x, j) => x - b[j]));
-}
-
 function updateCompositionCase() {
   const index = Number(meanCase.value);
   const { s, point: start, times } = meanModel.cases[index];
@@ -1041,12 +1040,8 @@ function updateCompositionCase() {
   const t = times.find(time => time >= chosen && time - s >= .22);
   const key = index + ':' + t;
   if (composition?.key !== key) {
-    const guide = A.integrate([start], {
-      T0: s, T1: t, nfe: meanModel.referenceNfe, method: 'heun', velocity: M.velocity
-    }).paths[0];
-    const reference = guide.at(-1);
-    const direct = MeanFlowDemo.predict(meanModel, start, s, t);
-    const directError = distance(direct, reference);
+    const { path: guide, reference, learned: direct, learnedError: directError } =
+      meanRunsForCase(index).find(row => row.t === t);
     const min = s + .10;
     const max = Math.min(t - .10, .65);
     const evaluate = u => {
