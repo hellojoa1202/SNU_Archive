@@ -1,4 +1,12 @@
-.project-layout { display: grid; grid-template-columns: 155px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; padding-inline: 22px; }
+.project-layout {
+  --symbol-time: #26734e;
+  --symbol-probe: #1e6c85;
+  --symbol-shift: #8a405f;
+  --symbol-velocity: #ae4c54;
+  --symbol-budget: #72568a;
+  --symbol-rotation: #926018;
+  display: grid; grid-template-columns: 155px minmax(0, 1fr); max-width: 1280px; margin: 0 auto; padding-inline: 22px;
+}
 .project-layout main { width: 100%; min-width: 0; }
 .project-layout aside { padding-top: 64px; }
 #contents { position: sticky; top: 42px; display: grid; gap: 0; border-left: 1px solid var(--line); }
@@ -82,9 +90,8 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 #contents { top: calc(var(--project-header-height, 54px) + 16px); }
 .plot-guide { margin: 10px 0; border-left: 2px solid #bbd4e3; padding-left: 10px; font-size: 12px; color: #495866; }
 .plot-guide strong { color: var(--ink); }
-.formula-key { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; font-size: 12px; color: #495866; }
-.formula-key dt { color: var(--blue-ink); }
-.formula-key dd { margin: 0; }
+.slice-guide { color: #495866; font-size: 13px; margin: 0 0 12px; padding-left: 21px; }
+.slice-guide li + li { margin-top: 4px; }
 #map-errors { width: 100%; display: block; max-height: 225px; font-size: 13px; }
 .synthesis-status { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 12px; font-size: 13px; }
 #synthesis-progress { width: 9rem; height: .5rem; accent-color: var(--blue-ink); }
@@ -97,8 +104,37 @@ html:has(.project-header) { scroll-padding-top: calc(var(--project-header-height
 }
 
 .project-layout [data-term].active {
-  color: #554216;
-  background-color: #fff0ac;
+  color: inherit;
+  background-color: transparent;
+}
+[data-symbol="time"], [data-symbol="duration"], [data-symbol="split"],
+[data-control-symbol="time"], [data-control-symbol="duration"], [data-control-symbol="split"] {
+  --symbol-ink: var(--symbol-time);
+  --symbol-wash: #e5f4e9;
+}
+[data-symbol="probe"], [data-symbol="region"],
+[data-control-symbol="probe"], [data-control-symbol="region"] {
+  --symbol-ink: var(--symbol-probe);
+  --symbol-wash: #e4f1f7;
+}
+[data-symbol="shift"], [data-control-symbol="shift"] {
+  --symbol-ink: var(--symbol-shift);
+  --symbol-wash: #f8eaf0;
+}
+[data-symbol="velocity"] { --symbol-ink: var(--symbol-velocity); }
+[data-symbol="budget"], [data-control-symbol="budget"] {
+  --symbol-ink: var(--symbol-budget);
+  --symbol-wash: #f2ebf7;
+}
+[data-symbol="rotation"] { --symbol-ink: var(--symbol-rotation); }
+.project-layout [data-symbol], .project-layout label[data-control-symbol] {
+  color: var(--symbol-ink);
+}
+math [data-symbol], .project-layout label[data-control-symbol] { font-weight: 600; }
+math [data-symbol].is-current { background-color: var(--symbol-wash, transparent); }
+.project-layout label[data-control-symbol] :is(input[type="range"], output) {
+  accent-color: var(--symbol-ink);
+  color: var(--symbol-ink);
 }
 .graph-note {
   margin: 4px 0 6px;

@@ -11,6 +11,8 @@ const byId = id => document.getElementById(id);
 const blue = '#3e7496';
 const red = '#ae4c54';
 const ink = '#24303a';
+const timeInk = 'var(--symbol-time)';
+const probeInk = 'var(--symbol-probe)';
 const bound = 2.7;
 const fmt = (x, digits = 3) => x.toFixed(digits);
 const num = x => Number(x.toFixed(2));
@@ -43,7 +45,7 @@ function timePlot(limit) {
     + polyline(planeAt(height), project, '#c0cdd3', 1, '4 4')
     + corners.map(([x, y]) => polyline([[x, y, 0], [x, y, height]], project, '#d1dce1', 1)).join('')
     + label([limit, -limit, 0], project, 'x') + label([-limit, limit, 0], project, 'y')
-    + label([-limit, -limit, height], project, 't');
+    + label([-limit, -limit, height], project, 't', timeInk);
   return { project, axes, height, planeAt };
 }
 
@@ -96,7 +98,7 @@ function drawMeanErrorHistory(rows, row, s) {
   const yMax = Math.max(.02, Math.ceil(Math.max(...rows.flatMap(x => [x.eulerError, x.learnedError])) * 20) / 20);
   const chart = chartFrame({ xMin: 0, xMax: rows.at(-1).t - s, yMax, bottom: 155, xName: 'Δt', yTicks: [0, yMax / 2, yMax] });
   const duration = row.t - s;
-  let svg = chart.markup + polyline([[duration, 0], [duration, yMax]], chart.project, '#a8bdca', 1, '3 4');
+  let svg = chart.markup + polyline([[duration, 0], [duration, yMax]], chart.project, timeInk, 1, '3 4');
   for (const [key, color] of [['eulerError', eulerColor], ['learnedError', modelColor]]) {
     svg += polyline(rows.map(entry => [entry.t - s, entry[key]]), chart.project, color, 2.2);
     svg += rows.map(entry => dot([entry.t - s, entry[key]], chart.project, color, entry === row ? 4.5 : 2.6)).join('');
@@ -145,7 +147,7 @@ function drawMeanFlow() {
     + label(learned, project, say('learned', '모델 예측'), modelColor, 8, -9);
   endpointInset('mean-flow-inset', reference, [[euler, eulerColor], [learned, modelColor]]);
   drawMeanErrorHistory(rows, row, s);
-  byId('mean-flow-result').textContent = `#${index + 1} · s = ${fmt(s, 2)}, t = ${fmt(t, 2)} · ${say('endpoint error', '끝점 오차')} · Euler ${eulerError.toExponential(2)} · ${say('learned', '모델')} ${learnedError.toExponential(2)}`;
+  byId('mean-flow-result').innerHTML = `#${index + 1} · s = ${fmt(s, 2)} · <span data-symbol="time">t = ${fmt(t, 2)}</span> · <span data-symbol="duration">Δt = ${fmt(t - s, 2)}</span> · ${say('endpoint error', '끝점 오차')} · Euler ${eulerError.toExponential(2)} · ${say('learned', '모델')} ${learnedError.toExponential(2)}`;
 }
 
 selectMeanTimes();
@@ -154,10 +156,7 @@ meanCase.addEventListener('change', () => {
   selectMeanTimes();
   drawMeanFlow();
 });
-meanEnd.addEventListener('input', () => {
-  drawMeanFlow();
-  emphasizeSection(meanEnd, ['mean-flow']);
-});
+meanEnd.addEventListener('input', drawMeanFlow);
 
 function drawMapErrors(start, s, u, t, budget) {
   const options = { T0: s, T1: t, nfe: 4096, method: 'heun', velocity: M.velocity };
@@ -187,7 +186,7 @@ function drawMapErrors(start, s, u, t, budget) {
     svg += polyline(points, project, color, 2.3, dash);
     svg += points.map((p, i) => dot(p, project, color, budgets[i] === budget ? 5 : 3)).join('');
   }
-  byId('map-errors').innerHTML = svg + label([3, minPower], project, 'NFE', ink, 22, 22);
+  byId('map-errors').innerHTML = svg + label([3, minPower], project, 'NFE', 'var(--symbol-budget)', 22, 22);
   const [one, two] = rows[budgets.indexOf(budget)];
   return `${say('reference error', '기준점과의 거리')} · ${say('blue', '파랑')} ${one.toExponential(2)} / ${say('red', '빨강')} ${two.toExponential(2)}`;
 }
@@ -207,27 +206,35 @@ function drawMap() {
   const direct3 = timed(direct, s, t);
   const first3 = timed(first, s, u);
   const second3 = timed(second, u, t);
-  byId('map-plot').innerHTML = axes + polyline(planeAt(z(u)), project, '#9eb1be', 1, '3 4')
+  byId('map-plot').innerHTML = axes + polyline(planeAt(z(u)), project, timeInk, 1, '3 4')
     + polyline(direct3, project, blue, 4)
     + polyline([...first3, ...second3.slice(1)], project, red, 2, '4 4')
     + label(direct3[0], project, 's') + dot(first3.at(-1), project, red, 4)
-    + label(first3.at(-1), project, 'u') + dot(direct3.at(-1), project, blue, 4)
+    + label(first3.at(-1), project, 'u', timeInk) + dot(direct3.at(-1), project, blue, 4)
     + dot(second3.at(-1), project, red, 2.5) + label(second3.at(-1), project, 't');
   const gap = Math.hypot(...direct.at(-1).map((q, i) => q - second.at(-1)[i]));
   byId('map-result').textContent = `#${byId('particle').value} · ${say('composition residual', '합성 잔차')} = ${gap.toExponential(2)} · NFE ${budget} = ${firstBudget} + ${budget - firstBudget} · ${drawMapErrors(start, s, u, t, budget)}`;
 }
 
-function emphasizeSection(control, keys) {
-  const section = control.closest('section');
-  section.querySelectorAll('[data-term]').forEach(node => {
-    node.classList.toggle('active', keys.includes(node.dataset.term));
-  });
+const controlSymbols = {
+  'space-time': ['time'], 'geo-time': ['time'], 'probe-x': ['probe'], 'probe-y': ['probe'],
+  'flux-time': ['time'], 'flux-x': ['region'], 'flux-y': ['region'], 'map-shift': ['shift'],
+  'mean-end': ['time', 'duration'], 'compose-u': ['split'], split: ['split'], 'nfe-budget': ['budget'],
+  'tank-time-manual': ['time'], 'synthesis-local-time': ['time'], 'synthesis-midpoint': ['split']
+};
+for (const [id, symbols] of Object.entries(controlSymbols)) {
+  const control = byId(id);
+  control.closest('label').dataset.controlSymbol = symbols[0];
+  const focusSymbols = () => {
+    const scope = control.closest('#heun-composition') || control.closest('section');
+    for (const symbol of scope.querySelectorAll('math [data-symbol]')) {
+      symbol.classList.toggle('is-current', symbols.includes(symbol.dataset.symbol));
+    }
+  };
+  for (const event of ['focus', 'input', 'change']) control.addEventListener(event, focusSymbols);
 }
 
-for (const [id, draw, terms] of [
-  ['split', drawMap, ['join']],
-  ['budget', drawMap, ['integral', 'evaluations']]
-]) {
+for (const id of ['split', 'budget']) {
   const control = byId(id);
   const update = () => {
     values[id] = Number(control.value);
@@ -238,8 +245,7 @@ for (const [id, draw, terms] of [
   for (const event of ['input', 'focus']) {
     control.addEventListener(event, () => {
       update();
-      draw();
-      emphasizeSection(control, terms);
+      drawMap();
     });
   }
 }
@@ -252,9 +258,6 @@ for (const id of ['particle', 'space-particle', 'sde', 'ode']) {
 new MutationObserver(() => {
   if (!byId('resample').disabled) drawMap();
 }).observe(byId('resample'), { attributes: true, attributeFilter: ['disabled'] });
-byId('space-time').addEventListener('input', e => emphasizeSection(e.currentTarget, ['slice-law']));
-byId('nfe-budget').addEventListener('change', e => emphasizeSection(e.currentTarget, ['budget-cost']));
-byId('map-shift').addEventListener('input', e => emphasizeSection(e.currentTarget, ['permutation', 'endpoint-error']));
 byId('camera-yaw').addEventListener('input', drawMap);
 byId('camera-reset').addEventListener('click', drawMap);
 new IntersectionObserver(([entry]) => {
@@ -353,8 +356,6 @@ for (const [id, controls, sampleAt] of demos) {
       const progress = Math.min(1, (now - start) / 7400);
       if (now - last >= 240 || progress === 1) {
         for (const [control, value] of Object.entries(sampleAt(progress))) setControl(control, value);
-        if (id === 'space-section') emphasizeSection(button, ['slice-law']);
-        if (id === 'heun-composition') emphasizeSection(button, ['join', 'integral', 'evaluations']);
         last = now;
       }
       if (progress < 1) playingDemo.frame = requestAnimationFrame(tick);
@@ -504,7 +505,7 @@ function drawDyeVolume(progress, midpoint) {
   svg += polyline(slice, projectTime, '#e4eff5', 1).replace('fill="none"', 'fill="#e4eff5" fill-opacity=".72"')
     + polyline(slice, projectTime, '#7298af', 1.5);
   svg += polyline([[0, 0, 0], [0, 0, 1]], projectTime, '#859eaf', 1, '3 4')
-    + label([0, 0, 1], projectTime, 't', ink, 6, -10);
+    + label([0, 0, 1], projectTime, 't', timeInk, 6, -10);
   tracers.slice(1).forEach((point, i) => {
     svg += polyline(dyePath(0, progress, angularSpeed, point), projectTime, palette[i + 1] + '78', 1.4);
   });
@@ -512,12 +513,12 @@ function drawDyeVolume(progress, midpoint) {
     + polyline(dyePath(0, Math.min(midpoint, progress), angularSpeed), projectTime, blue, 3.5);
   if (progress >= midpoint) {
     svg += polyline(dyePath(midpoint, progress, angularSpeed), projectTime, red, 3.5)
-      + dot(mid, projectTime, ink, 4.2) + label(mid, projectTime, 'u = ' + fmt(midpoint, 2));
+      + dot(mid, projectTime, timeInk, 4.2) + label(mid, projectTime, 'u = ' + fmt(midpoint, 2), timeInk);
   }
   svg += dot([...startPoint, 0], projectTime, ink, 3.5)
     + label([...startPoint, 0], projectTime, 's = 0')
     + dot(end, projectTime, progress < midpoint ? blue : red, 5);
-  if (progress >= .995) svg += label(end, projectTime, 't = 1', red);
+  if (progress >= .995) svg += label(end, projectTime, 't = 1', timeInk);
   return svg;
 }
 
@@ -744,18 +745,18 @@ function drawSynthesis(stage, progress) {
       <text x="443" y="372" text-anchor="middle" fill="${ink}">1/(2π)</text>` : '';
     synthesis.innerHTML = drawDyePanel(0, stage, progress) + drawDyePanel(1, stage, progress) + scale;
   }
-  const t = `t = ${fmt(progress, 2)}`;
+  const t = `<span data-symbol="time">t = ${fmt(progress, 2)}</span>`;
   const coordinates = point => '(' + point.map(x => fmt(x)).join(', ') + ')';
   const direct = transport(1, angularSpeed);
   const composed = E.dyeMap(transport(midpoint, angularSpeed), midpoint, 1, angularSpeed, q);
   const residual = Math.hypot(...direct.map((value, i) => value - composed[i]));
   const readings = [
     `${t} · q(t) = ${fmt(q(progress), 2)} · ${say('density difference', '농도 차이')} = 0 · ${say('mass inside dashed contour', '점선 내부 확률 질량')} ≈ 39.3%`,
-    `${t} · ${say('radial coefficient', '반지름 방향 계수')} D/q(t) = ${fmt(.5 / q(progress))} · ω = ${fmt(angularSpeed)} rad`,
+    `${t} · ${say('radial coefficient', '반지름 방향 계수')} D/q(t) = ${fmt(.5 / q(progress))} · <span data-symbol="rotation">ω = ${fmt(angularSpeed)} rad</span>`,
     `${t} · ${say('tracer 1', '추적 입자 1')} · v ${coordinates(transport(progress, 0))} / v + w ${coordinates(transport(progress, angularSpeed))}`,
-    `u = ${fmt(midpoint, 2)} · ${say('rotation over the two intervals', '두 구간의 회전각')} · ${fmt(midpoint * angularSpeed * 180 / Math.PI, 1)}° + ${fmt((1 - midpoint) * angularSpeed * 180 / Math.PI, 1)}° = ${fmt(angularSpeed * 180 / Math.PI, 1)}° · ${say('endpoint gap', '끝점 차이')} ${residual.toExponential(1)}`
+    `<span data-symbol="split">u = ${fmt(midpoint, 2)}</span> · ${say('rotation over the two intervals', '두 구간의 회전각')} · ${fmt(midpoint * angularSpeed * 180 / Math.PI, 1)}° + ${fmt((1 - midpoint) * angularSpeed * 180 / Math.PI, 1)}° = ${fmt(angularSpeed * 180 / Math.PI, 1)}° · ${say('endpoint gap', '끝점 차이')} ${residual.toExponential(1)}`
   ];
-  byId('synthesis-readout').textContent = readings[stage];
+  byId('synthesis-readout').innerHTML = readings[stage];
 }
 midpointControl.addEventListener('input', () => {
   pauseSynthesis();
@@ -901,14 +902,15 @@ function chartFrame({ xMin, xMax, yMin = 0, yMax, bottom, xName, yTicks }) {
     65 + 546 * (x - xMin) / (xMax - xMin),
     bottom - (bottom - 14) * (y - yMin) / (yMax - yMin)
   ];
-  let markup = polyline([[xMin, yMax], [xMin, yMin], [xMax, yMin]], project, '#b6c8d3', 1);
+  let markup = polyline([[xMin, yMax], [xMin, yMin]], project, '#b6c8d3', 1)
+    + polyline([[xMin, yMin], [xMax, yMin]], project, timeInk, 1);
   for (const value of yTicks) {
     markup += polyline([[xMin, value], [xMax, value]], project, '#e3ebef', 1)
       + label([xMin, value], project, fmt(value, 2), '#536a7b', -39, 4);
   }
-  markup += label([xMin, yMin], project, fmt(xMin, 2), '#536a7b', -13, 17)
-    + label([xMax, yMin], project, fmt(xMax, 2), '#536a7b', -15, 17)
-    + label([xMax, yMin], project, xName, '#536a7b', 26, 4);
+  markup += label([xMin, yMin], project, fmt(xMin, 2), timeInk, -13, 17)
+    + label([xMax, yMin], project, fmt(xMax, 2), timeInk, -15, 17)
+    + label([xMax, yMin], project, xName, timeInk, 26, 4);
   return { project, markup };
 }
 
@@ -929,7 +931,7 @@ function drawFluxLab() {
     svg += polyline(segment, project, '#c0d1db', 1.05);
   }
   const [rectX, rectY] = project([left, top]);
-  svg += `<rect x="${num(rectX)}" y="${num(rectY)}" width="${num(85 * (right - left))}" height="${num(85 * (top - bottom))}" fill="#c7dfed" fill-opacity=".52" stroke="#607d8f" stroke-dasharray="4 3"/>`;
+  svg += `<rect x="${num(rectX)}" y="${num(rectY)}" width="${num(85 * (right - left))}" height="${num(85 * (top - bottom))}" fill="#c7dfed" fill-opacity=".52" stroke="${probeInk}" stroke-dasharray="4 3"/>`;
   const contains = ([x, y]) => x >= left && x <= right && y >= bottom && y <= top;
   fluxPaths ??= M.solve(M.dataset(176, 273), { kind: 'ode', steps: 256 });
   const frameIndex = M.frame(fluxPaths, t).index;
@@ -953,7 +955,7 @@ function drawFluxLab() {
       particles += dot(p, project, inRegion ? '#326b88c7' : '#9aafbd94', inRegion ? 2.45 : 1.6);
     }
   }
-  svg += particles + trails + '</g>' + label([cx, cy], project, 'A', ink, -4, 4);
+  svg += particles + trails + '</g>' + label([cx, cy], project, 'A', probeInk, -4, 4);
   byId('flux-particles').textContent = `${say('Inside at this time', '현재 영역 안')} ${inside} / ${fluxPaths.length} · ${say('Recent crossings in this sample', '직전 짧은 구간의 표본 이동')} · ${say('inward', '유입')} ${inward}, ${say('outward', '유출')} ${escaped}`;
   const edges = [
     [[right, cy], [1, 0], say('Right','오른쪽')],
@@ -990,19 +992,15 @@ function drawFluxLab() {
   const yMax = Math.max(.1, Math.ceil(Math.max(budget.mass, ...massSeries.map(point => point[1])) * 10) / 10);
   const chart = chartFrame({ xMin: .06, xMax: .94, yMax, bottom: 130, xName: 't', yTicks: [0, yMax / 2, yMax] });
   fluxHistory.innerHTML = chart.markup + polyline(massSeries, chart.project, blue, 2.4)
-    + polyline([[t, 0], [t, budget.mass]], chart.project, '#8da8b9', 1, '3 4')
+    + polyline([[t, 0], [t, budget.mass]], chart.project, timeInk, 1, '3 4')
     + dot([t, budget.mass], chart.project, blue, 4);
 }
 
-for (const input of [fluxTime, fluxX, fluxY]) input.addEventListener('input', () => {
-  drawFluxLab();
-  emphasizeSection(input, ['mass-balance']);
-});
+for (const input of [fluxTime, fluxX, fluxY]) input.addEventListener('input', drawFluxLab);
 drawFluxLab();
 installAdditionalReplay(byId('flux-graph'), [fluxTime, fluxX, fluxY], p => {
   fluxTime.value = fmt(.06 + .88 * p, 2);
-  drawFluxLab();
-  emphasizeSection(fluxTime, ['mass-balance']);
+  fluxTime.dispatchEvent(new Event('input'));
 }, say('Replay mass and flux', '질량과 경계 흐름 재생'));
 
 const composeU = byId('compose-u');
@@ -1076,7 +1074,7 @@ function drawLearnedComposition() {
   let svg = '<rect x="22" y="9" width="616" height="368" rx="6" fill="#f8fbfd" stroke="#e3ebef"/>';
   svg += polyline(slab(s), project, '#c7d5df', 1)
     + polyline(slab(t), project, '#98b6c7', 1.3)
-    + polyline(slab(current.u), project, '#9eb7c5', 1.2, '4 4');
+    + polyline(slab(current.u), project, timeInk, 1.2, '4 4');
   for (const p of slab(s).slice(0, 4)) {
     svg += polyline([p, [p[0], p[1], t]], project, '#d8e4eb', 1);
   }
@@ -1087,7 +1085,7 @@ function drawLearnedComposition() {
     + polyline([directEnd, splitEnd], project, gapColor, 2, '2 3')
     + dot(initial, project, ink, 4) + label(initial, project, 's', ink, -17, 11)
     + dot(mid, project, splitColor, 4.3) + dot(shiftedMid, project, blue, 3.5)
-    + label(slab(current.u)[1], project, 'u = ' + fmt(current.u, 2), splitColor, 6, 6)
+    + label(slab(current.u)[1], project, 'u = ' + fmt(current.u, 2), timeInk, 6, 6)
     + label(slab(t)[1], project, 't', ink, 6, -9)
     + label(slab(s)[1], project, 'x₁', ink, 6, 5)
     + label(slab(s)[3], project, 'x₂', ink, -15, 9)
@@ -1117,15 +1115,11 @@ function drawLearnedComposition() {
 
 meanCase.addEventListener('change', updateCompositionCase);
 meanEnd.addEventListener('input', updateCompositionCase);
-composeU.addEventListener('input', () => {
-  drawLearnedComposition();
-  emphasizeSection(composeU, ['learned-join']);
-});
+composeU.addEventListener('input', drawLearnedComposition);
 updateCompositionCase();
 installAdditionalReplay(byId('learned-compose-graph'), [composeU], p => {
   composeU.value = composition.min + (composition.max - composition.min) * p;
-  drawLearnedComposition();
-  emphasizeSection(composeU, ['learned-join']);
+  composeU.dispatchEvent(new Event('input'));
 }, say('Replay with different split times', '중간 시각 비교 재생'));
 
 const pageHeader = document.querySelector('.project-header');

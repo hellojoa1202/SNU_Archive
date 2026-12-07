@@ -42,12 +42,20 @@ function densityPlot(s,o){const n=32,lo=-2.8,hi=2.8,dx=(hi-lo)/n,hs=Array(n).fil
 function drawSpace(){
  if(!base||!spaceVisible)return;
  const G=LightGeometry3D,s=M.frame(base.sde,state.time),o=M.frame(base.ode,state.time),lines=G.contours(M.density,s.time,spaceBounds);
- for(const [id,paths,frame,color]of[['space-sde',base.sde,s,BLUE],['space-ode',base.ode,o,RED]])$(id).innerHTML=G.spacetime({paths,frame,color,selected:state.particle,count:state.spaceCount,bound:spaceBounds,yaw:state.cameraYaw,tilt:state.cameraTilt,density:M.density,contourLines:lines});
+ const timeInk=$('space-sde').closest('.project-layout')?'var(--symbol-time)':undefined;
+ for(const [id,paths,frame,color]of[['space-sde',base.sde,s,BLUE],['space-ode',base.ode,o,RED]])$(id).innerHTML=G.spacetime({paths,frame,color,selected:state.particle,count:state.spaceCount,bound:spaceBounds,yaw:state.cameraYaw,tilt:state.cameraTilt,density:M.density,contourLines:lines,timeInk});
  $('density-surface').innerHTML=G.surface({density:M.density,t:s.time,yaw:state.cameraYaw,tilt:state.cameraTilt});
  $('space-readout').textContent=say('Grid time','격자 시각')+' : '+s.time.toFixed(4)+' · '+say('Projected CDF distance','투영 CDF 거리')+' : SDE '+M.discrepancy(s.points,s.time).toFixed(4)+' · ODE '+M.discrepancy(o.points,o.time).toFixed(4)+' · '+say('Common x/y extent','공통 x/y 범위')+' : ±'+spaceBounds.toFixed(2);
 }
 function drawExact(){if(!base)return;const s=M.frame(base.sde,state.time),o=M.frame(base.ode,state.time);cloud('sde',s.points,s.time,BLUE,state.particle);cloud('ode',o.points,o.time,RED,state.particle);trace('trail-sde',base.sde,s,BLUE);trace('trail-ode',base.ode,o,RED);densityPlot(s,o);drawGeometry();drawErrors();drawSpace();drawAdvanced();}
 function drawGeometry(){const x=[state.px,state.py],t=state.time,result=M.conditional(x,t),terms=M.terms(x,t),p=plane('geometry',2.2);geometryMap=p;contours(p,t);p.ctx.save();p.ctx.beginPath();p.ctx.rect(20,20,p.w-40,p.h-40);p.ctx.clip();for(const c of result.candidates){const a=c.e.map((q,j)=>.95*q+.05*c.y[j]),b=c.e.map((q,j)=>.05*q+.95*c.y[j]);line(p,a,b,'rgba(115,185,223,'+(.12+c.weight*2.4)+')',1);dot(p,b,BLUE+'55',1.6);}arrow(p,x,x.map((q,j)=>q+.28*result.mean[j]),RED,2.2);dot(p,x,INK,3.3);p.ctx.restore();p.ctx.fillStyle=GREY;p.ctx.fillText(say('Position space','위치 공간'),8,p.h-5);
+ const probeInk=getComputedStyle(p.c).getPropertyValue('--symbol-probe').trim();
+ if(probeInk){
+  dot(p,x,probeInk,3.3);
+  const [px,py]=p.xy(x);
+  p.ctx.fillStyle=probeInk;
+  p.ctx.fillText('x',px+6,py-7);
+ }
  const B=Math.max(1,...result.candidates.map(c=>Math.max(...c.u.map(Math.abs))),...terms.linear.map(Math.abs),...terms.correction.map(Math.abs))*1.22,vp=plane('velocity',B,['vₓ','vᵧ']);for(const c of result.candidates)arrow(vp,[0,0],c.u,'rgba(104,117,130,'+(.13+c.weight*2.6)+')',1);line(vp,[0,0],terms.linear,BLUE+'b0',1.3,[4,3]);line(vp,terms.linear,terms.v,BLUE+'b0',1.3,[4,3]);arrow(vp,[0,0],result.mean,RED,2);vp.ctx.strokeStyle=BLUE;vp.ctx.lineWidth=1.7;vp.ctx.beginPath();vp.ctx.arc(...vp.xy(terms.v),6,0,Math.PI*2);vp.ctx.stroke();vp.ctx.fillStyle=GREY;vp.ctx.fillText(say('Velocity space','속도 공간'),8,vp.h-5);vp.ctx.fillText('±'+B.toFixed(1),vp.w-45,vp.h-5);
  $('schedule-readout').textContent='a : '+(1-t).toFixed(3)+'  ·  b : '+t.toFixed(3)+'  ·  '+say('Observation','관측점')+' : ('+x.map(q=>q.toFixed(2)).join(', ')+')';
  const difference=Math.hypot(...result.mean.map((q,j)=>q-terms.v[j]));$('mean-readout').textContent=say('Mean velocity','평균 속도')+' : ('+result.mean.map(q=>q.toFixed(3)).join(', ')+')  ·  '+say('Difference between constructions','두 계산의 차이')+' : '+difference.toExponential(1)+'  ·  '+say('Dashed sky blue : linear term, then score term','하늘색 점선 : 선형항, 이어서 score 항');}
@@ -92,7 +100,17 @@ function drawAdvanced(){
  const refinement=A.rmse(base.ode.map(p=>p.at(-1)),refEnds);
  $('cost-readout').textContent='NFE : '+cache.nfe+' · '+errors.join(' · ')+' · '+say('Reference refinement','기준 세분화 차이')+' : '+refinement.toExponential(2);
  const shift=Number($('map-shift').value)||0,teacher=base.ode.map(p=>p.at(-1)),assigned=A.permute(teacher,shift);$('map-shift-out').textContent=shift;
- for(const [id,points]of [['map-teacher',teacher],['map-reassigned',assigned]]){const p=plane(id,3.3);for(let i=0;i<points.length;i++){if(i%24===0)line(p,data.starts[i],points[i],'#bdcbd680',.7);dot(p,points[i],BLUE+'80',1.7);}const i=state.particle;arrow(p,data.starts[i],points[i],RED,1.7);dot(p,data.starts[i],INK,3);dot(p,points[i],RED,3.5);}
+ for(const [id,points]of [['map-teacher',teacher],['map-reassigned',assigned]]){
+  const p=plane(id,3.3);
+  for(let i=0;i<points.length;i++){if(i%24===0)line(p,data.starts[i],points[i],'#bdcbd680',.7);dot(p,points[i],BLUE+'80',1.7);}
+  const i=state.particle,shiftInk=getComputedStyle(p.c).getPropertyValue('--symbol-shift').trim();
+  const color=id==='map-reassigned'&&shiftInk?shiftInk:RED;
+  arrow(p,data.starts[i],points[i],color,1.7);dot(p,data.starts[i],INK,3);dot(p,points[i],color,3.5);
+  if(id==='map-reassigned'&&shiftInk){
+   p.ctx.fillStyle=shiftInk;
+   p.ctx.fillText('k = '+shift,8,p.h-5);
+  }
+ }
  $('map-readout').textContent=say('Output point set : identical','출력 점 집합 : 동일')+' · '+say('Paired endpoint RMSE','대응 끝점 RMSE')+' : '+A.rmse(teacher,assigned).toFixed(4)+' · #'+(state.particle+1);
 }
 function buildBase(){costCache=null;data=M.dataset(384,state.seed);base={sde:M.solve(data,{kind:'sde',steps:1024}),ode:M.solve(data,{kind:'ode',steps:1024})};spaceBounds=2.8;for(const paths of [base.sde,base.ode])for(const path of paths)for(const point of path)spaceBounds=Math.max(spaceBounds,Math.abs(point[0])+.1,Math.abs(point[1])+.1);reference={sde:M.errorCurve(base.sde),ode:M.errorCurve(base.ode)};drawExact();}

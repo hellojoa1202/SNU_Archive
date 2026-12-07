@@ -17,11 +17,11 @@ function path(points,project,color,width=1,dash=''){
 }
 function label(p,project,text,color=MUTED,dy=0){const q=project(p);return `<text x="${round(q[0]+4)}" y="${round(q[1]+dy)}" fill="${color}" font-size="10">${text}</text>`;}
 function dot(p,project,color,r=2,ring=false){const q=project(p);return `<circle cx="${round(q[0])}" cy="${round(q[1])}" r="${r}" fill="${ring?'white':color}" stroke="${color}" stroke-width="${ring?1.8:.2}"/>`;}
-function axes(project,B,H,vertical,ticks){let s='';
+function axes(project,B,H,vertical,ticks,verticalInk){let s='';
  for(const z of[0,H])s+=path([[-B,-B,z],[B,-B,z],[B,B,z],[-B,B,z],[-B,-B,z]],project,'#e1e6eb',.8);
  for(const x of[-B,B])for(const y of[-B,B])s+=path([[x,y,0],[x,y,H]],project,'#e1e6eb',.8);
- s+=path([[-B,-B,0],[B,-B,0]],project,'#9aa8b2')+path([[-B,-B,0],[-B,B,0]],project,'#9aa8b2')+path([[-B,-B,0],[-B,-B,H]],project,'#9aa8b2');
- s+=label([B,-B,0],project,'x',INK,12)+label([-B,B,0],project,'y',INK,12)+label([-B,-B,H],project,vertical,INK,-10);
+ s+=path([[-B,-B,0],[B,-B,0]],project,'#9aa8b2')+path([[-B,-B,0],[-B,B,0]],project,'#9aa8b2')+path([[-B,-B,0],[-B,-B,H]],project,verticalInk||'#9aa8b2');
+ s+=label([B,-B,0],project,'x',INK,12)+label([-B,B,0],project,'y',INK,12)+label([-B,-B,H],project,vertical,verticalInk||INK,-10);
  for(const [z,value]of ticks)s+=label([-B,-B,z],project,value,MUTED,4);
  return s;
 }
@@ -35,22 +35,22 @@ function contours(density,t,B,n=40){const g=[],segments=[];let peak=0;
   for(let k=0;k+1<hits.length;k+=2)segments.push([hits[k],hits[k+1]]);
  }return segments;
 }
-function spacetime({paths,frame,bound=3.5,yaw=35,tilt=25,count=24,selected=0,color=BLUE,density,contourLines}){
+function spacetime({paths,frame,bound=3.5,yaw=35,tilt=25,count=24,selected=0,color=BLUE,density,contourLines,timeInk}){
  const B=bound,H=2*B*1.1,project=camera({bound:B,height:H,yaw,tilt}),z=frame.index/(paths[0].length-1)*H;
- let s=axes(project,B,H,'t',[[0,'0.05'],[H/2,'0.50'],[H,'0.95']]);
+ let s=axes(project,B,H,'t',[[0,'0.05'],[H/2,'0.50'],[H,'0.95']],timeInk);
  const ids=sampleIds(paths.length,count,selected).filter(i=>i!==selected);
  function trajectory(i,selectedPath){const p=paths[i],stride=selectedPath?1:8,points=vertices(p,frame.index,stride).map(q=>[q[0],q[1],q[2]*H]);
   const future=[];for(let k=frame.index;k<p.length;k+=stride)future.push([p[k][0],p[k][1],k/(p.length-1)*H]);const last=p.at(-1);future.push([last[0],last[1],H]);
   return path(future,project,selectedPath?color+'55':color+'22',selectedPath?1:.55,'2 4')+path(points,project,selectedPath?color:color+'66',selectedPath?1.9:.7);
  }
  for(const i of ids)s+=trajectory(i,false);
- s+=path([[-B,-B,z],[B,-B,z],[B,B,z],[-B,B,z],[-B,-B,z]],project,'#657e91',1,'4 3');
+ s+=path([[-B,-B,z],[B,-B,z],[B,B,z],[-B,B,z],[-B,-B,z]],project,timeInk||'#657e91',1,'4 3');
  for(const seg of contourLines||contours(density,frame.time,B))s+=path(seg.map(q=>[q[0],q[1],z]),project,'#aebbc5',.65,'2 3');
  const points=frame.points.map((p,i)=>({p:[p[0],p[1],z],i})).sort((a,b)=>project(a.p)[2]-project(b.p)[2]);
  for(const q of points)s+=dot(q.p,project,color+'b5',1.7);
  s+=trajectory(selected,true)+dot([frame.points[selected][0],frame.points[selected][1],z],project,color,4,true);
  s+=dot([paths[selected][0][0],paths[selected][0][1],0],project,INK,2.4);
- s+=`<text x="16" y="375" fill="${INK}" font-size="10">t : ${frame.time.toFixed(3)} · #${selected+1}</text>`;
+ s+=`<text x="16" y="375" fill="${INK}" font-size="10"><tspan fill="${timeInk||INK}">t = ${frame.time.toFixed(3)}</tspan> · #${selected+1}</text>`;
  return s;
 }
 function surface({density,t,yaw=35,tilt=25,bound=2.2,maxDensity=2,n=48}){
