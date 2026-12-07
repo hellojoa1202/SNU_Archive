@@ -11,10 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        version: ['old/diffusion flow (ver1)', 'old/sampling errors (ver2)', 'old/light traces (ver3)', 'diffusion-particle-paths']
+        version: ['Project (old)/diffusion flow (ver1)', 'Project (old)/sampling errors (ver2)', 'Project (old)/light traces (ver3)', 'Project/diffusion-particle-paths']
     defaults:
       run:
-        working-directory: 2026-2/2026-2-Special-Topics-in-System-Software/Project/${{ matrix.version }}
+        working-directory: 2026-2/2026-2-Special-Topics-in-System-Software/${{ matrix.version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -52,9 +52,10 @@ jobs:
           from hashlib import sha256
           import re
           from urllib.parse import quote, unquote
-          project = Path('_site/2026-2/2026-2-Special-Topics-in-System-Software/Project')
+          course = Path('_site/2026-2/2026-2-Special-Topics-in-System-Software')
+          project = course/'Project'
           final = project/'diffusion-particle-paths'
-          archived = sorted(folder for folder in (project/'old').iterdir() if folder.is_dir())
+          archived = sorted(folder for folder in (course/'Project (old)').iterdir() if folder.is_dir())
           folders = [final, *archived]
           digest = lambda path: sha256(path.read_bytes()).hexdigest()[:12]
           for folder in folders:
@@ -69,15 +70,18 @@ jobs:
                       return match.group(1) + match.group(2) + '?v=' + digest(path) + match.group(3) if path.is_file() else match.group(0)
                   page.write_text(re.sub(r'(\b(?:src|href)=")([^"?]+\.(?:js|css))(")', version, page.read_text()))
           # Preserve shared links from before the semester move and version reorganization.
-          old_project = Path('_site/2026-2-Special-Topics-in-System-Software/Project')
+          legacy_project = Path('_site/2026-2-Special-Topics-in-System-Software/Project')
           former_folders = {folder.name: folder for folder in archived}
           former_folders['dye and flow (ver4)'] = final
           for name, folder in former_folders.items():
+              former_roots = [project, legacy_project]
+              if folder in archived:
+                  former_roots.append(project/'old')
               for language in ['', 'English ver', 'Korean ver']:
                   relative = (folder / language).relative_to(Path('_site'))
                   target = '/SNU_Archive/' + quote(relative.as_posix(), safe='/') + '/'
                   html = '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + target + '"><title>Moved</title></head><body><a href="' + target + '">Continue</a><script>location.replace(' + json.dumps(target) + ' + location.search + location.hash);</script></body></html>'
-                  for root in (project, old_project):
+                  for root in former_roots:
                       legacy = root / name / language
                       legacy.mkdir(parents=True, exist_ok=True)
                       (legacy / 'index.html').write_text(html)

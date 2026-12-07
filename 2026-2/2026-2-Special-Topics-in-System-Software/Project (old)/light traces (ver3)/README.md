@@ -1,4 +1,4 @@
-<p><sub><a href="https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/old/light%20traces%20%28ver3%29/English%20ver/">English site</a> · <a href="https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project/old/light%20traces%20%28ver3%29/Korean%20ver/">한국어 사이트</a> · <a href="README.ko.md">한국어 문서</a></sub></p>
+<p><sub><a href="https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project%20%28old%29/light%20traces%20%28ver3%29/English%20ver/">English site</a> · <a href="https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project%20%28old%29/light%20traces%20%28ver3%29/Korean%20ver/">한국어 사이트</a> · <a href="README.ko.md">한국어 문서</a></sub></p>
 
 <p><sub><strong>Light Traces : distributions, fields and computation</strong><br>An interactive analytic study of reverse SDE, probability flow ODE, Gaussian Flow Matching and the distinction between sampling a distribution and preserving an input–output map.</sub></p>
 
