@@ -71,3 +71,17 @@ test('rectangle mass change agrees with outward flux for the Gaussian probabilit
     assert.ok(Math.abs(result.change + result.flux.reduce((a, b) => a + b, 0)) < 2e-5);
   }
 });
+
+test('both ver4 pages resolve their local stylesheets and scripts', () => {
+  const { existsSync, readFileSync } = require('node:fs');
+  const { join } = require('node:path');
+  for (const language of ['English ver', 'Korean ver']) {
+    const folder = join(__dirname, language);
+    const html = readFileSync(join(folder, 'index.html'), 'utf8');
+    const paths = [...html.matchAll(/\b(?:href|src)="(\.\.[^"]+\.(?:css|js))"/g)];
+    assert.ok(paths.length > 0, language);
+    for (const [, url] of paths) {
+      assert.ok(existsSync(join(folder, decodeURIComponent(url))), language + ' · ' + url);
+    }
+  }
+});
