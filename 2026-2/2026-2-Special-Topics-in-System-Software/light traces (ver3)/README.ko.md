@@ -1,4 +1,4 @@
-<p><sub><a href="https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project%20%28old%29/light%20traces%20%28ver3%29/English%20ver/">English site</a> · <a href="https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/Project%20%28old%29/light%20traces%20%28ver3%29/Korean%20ver/">한국어 사이트</a> · <a href="README.md">English documentation</a></sub></p>
+<p><sub><a href="https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/light%20traces%20%28ver3%29/English%20ver/">English site</a> · <a href="https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/light%20traces%20%28ver3%29/Korean%20ver/">한국어 사이트</a> · <a href="README.md">English documentation</a></sub></p>
 
 <p><sub><strong>Light Traces : 분포·속도장·계산</strong><br>역방향 SDE, Probability Flow ODE, Gaussian Flow Matching을 연결하고 분포 생성과 입력별 대응 보존을 구분하는 해석적 시각화입니다.</sub></p>
 

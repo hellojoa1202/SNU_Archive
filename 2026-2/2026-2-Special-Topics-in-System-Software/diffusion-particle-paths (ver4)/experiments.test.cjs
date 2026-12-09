@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { dyeDensity, dyeMap, compareMaps } = require('./experiments');
-const { integrate } = require('../../Project (old)/light traces (ver3)/advanced');
+const { integrate } = require('../light traces (ver3)/advanced');
 
 const distance = (a, b) => Math.hypot(...a.map((x, i) => x - b[i]));
 
@@ -63,7 +63,7 @@ test('rotated radial scenarios preserve density and the endpoint gap matches the
 
 test('rectangle mass change agrees with outward flux for the Gaussian probability flow', () => {
   const { rectangleBudget } = require('./experiments');
-  const { density, velocity } = require('../../Project (old)/light traces (ver3)/model');
+  const { density, velocity } = require('../light traces (ver3)/model');
   for (const [left, bottom, t] of [[-.65, -.5, .3], [.05, -.8, .7], [-.75, .15, .91]]) {
     const region = { left, right: left + 1, bottom, top: bottom + .85 };
     const result = rectangleBudget(region, t, density, velocity);
