@@ -6,7 +6,7 @@
 
 Information System Laboratory, Seoul National University
 
-🔗 **[Interactive project on GitHub Pages](https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/diffusion-particle-paths%20%28ver4%29/English%20ver/)**
+🔗 **[Interactive project on GitHub Pages](https://hellojoa1202.github.io/SNU_Archive/2026-2-Special-Topics-in-System-Software/diffusion-particle-paths%20%28ver4%29/English%20ver/)**
 
 ### 0. Abstract
 
@@ -90,11 +90,11 @@ From the [demo source](./), run `node train-mean-flow.cjs` to regenerate the mod
 | Sampling Errors (ver2) | [English demo][v2-en] | [Korean demo][v2-ko] |
 | Light Traces (ver3) | [English demo][v3-en] | [Korean demo][v3-ko] |
 
-[v1-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/diffusion%20flow%20%28ver1%29/English%20ver/
-[v1-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/diffusion%20flow%20%28ver1%29/Korean%20ver/
-[v2-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/sampling%20errors%20%28ver2%29/English%20ver/
-[v2-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/sampling%20errors%20%28ver2%29/Korean%20ver/
-[v3-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/light%20traces%20%28ver3%29/English%20ver/
-[v3-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2/2026-2-Special-Topics-in-System-Software/light%20traces%20%28ver3%29/Korean%20ver/
+[v1-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2-Special-Topics-in-System-Software/diffusion%20flow%20%28ver1%29/English%20ver/
+[v1-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2-Special-Topics-in-System-Software/diffusion%20flow%20%28ver1%29/Korean%20ver/
+[v2-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2-Special-Topics-in-System-Software/sampling%20errors%20%28ver2%29/English%20ver/
+[v2-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2-Special-Topics-in-System-Software/sampling%20errors%20%28ver2%29/Korean%20ver/
+[v3-en]: https://hellojoa1202.github.io/SNU_Archive/2026-2-Special-Topics-in-System-Software/light%20traces%20%28ver3%29/English%20ver/
+[v3-ko]: https://hellojoa1202.github.io/SNU_Archive/2026-2-Special-Topics-in-System-Software/light%20traces%20%28ver3%29/Korean%20ver/
 
 </details>

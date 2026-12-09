@@ -568,7 +568,7 @@
     <p>${say('Reproduce the fitted model by running node train-mean-flow.cjs from the diffusion-particle-paths folder. The script generates the endpoint targets, fits the ridge coefficients, and reports held-out RMSE before exporting the browser weights.', 'diffusion-particle-paths 폴더에서 node train-mean-flow.cjs를 실행하면 학습을 재현할 수 있다. 이 스크립트는 도착점 목표를 만들고, 릿지 회귀 계수를 적합한 뒤 별도 검증 RMSE와 브라우저용 가중치를 저장한다.')}</p>
     <p>${say('The tank solves a two-dimensional scalar transport problem with a prescribed velocity field. Its radial reduction tests which flow properties can be identified from concentration alone; parameters are linked by the displayed normalization.', '수조에서는 주어진 속도장이 2차원 농도를 수송하는 과정을 계산한다. 아래 원형 대칭 모형은 표시된 환산식으로 수조 조건을 받아, 농도만 관측했을 때 구별할 수 있는 흐름의 범위를 확인한다.')}</p>
     <p>${say('A radial-basis model is fitted by ridge regression on Heun endpoint targets. The browser evaluates frozen coefficients. Test initial states use a separate seed and test start/end times are absent from the training grids.', 'Heun 도착점을 목표로 방사 기저 모델을 릿지 회귀로 학습한다. 브라우저에서는 고정된 계수로 예측한다. 검증용 초기 상태는 별도 시드로 뽑았고, 검증 시작·도착 시각은 학습 격자에 없다.')}</p>
-    <a href="https://github.com/hellojoa1202/SNU_Archive/tree/main/2026-2/2026-2-Special-Topics-in-System-Software/diffusion-particle-paths%20%28ver4%29">${say('Project source on GitHub', 'GitHub 프로젝트 소스')}</a>
+    <a href="https://github.com/hellojoa1202/SNU_Archive/tree/main/2026-2-Special-Topics-in-System-Software/diffusion-particle-paths%20%28ver4%29">${say('Project source on GitHub', 'GitHub 프로젝트 소스')}</a>
   </details>`);
 
 })();
