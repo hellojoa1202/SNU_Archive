@@ -2,4 +2,4 @@
 
 <p><sub>프로젝트 가안 모음 (ver1–ver4)</sub></p>
 
-<p><sub>최종본 작업 저장소 · diffusion-model-visualization (생성 예정)</sub></p>
+<p><sub><a href="https://github.com/hellojoa1202/diffusion-model-visualization">최종본 작업 저장소 · diffusion-model-visualization</a></sub></p>
